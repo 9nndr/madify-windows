@@ -693,6 +693,9 @@ impl View {
             // Chrome Web Store: remove the "switch to Chrome" pitches so that Madify's own flow is what shows.
             let d3 = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(())));
             self.web.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(STOREFIX), &d3)?;
+            // Console messages are kept per page, so that the Console Log tool can show them.
+            let d4 = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(())));
+            self.web.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(CONSOLE_JS), &d4)?;
             // Ad cleanup for YouTube and Spotify, part of the ad blocker.
             if ADBLOCK.get() {
                 let d2 = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(())));
@@ -1173,6 +1176,8 @@ try{await v.requestPictureInPicture();return 'on'}catch(e){return String(e)}})()
 /// ads from the player API response (adPlacements/adSlots/playerAds) before the player reads it, then skip any ad
 /// that still slipped through. Spotify audio ads cannot be removed from here because they are mixed with the music
 /// in the same channel; its ad slots are hidden.
+const CONSOLE_JS: &str = r#"(function(){if(window.__madifyLog)return;window.__madifyLog=[];var add=function(l,a){try{var t=Array.prototype.slice.call(a).map(function(x){try{return typeof x==='object'?JSON.stringify(x):String(x)}catch(e){return String(x)}}).join(' ');window.__madifyLog.push(l+': '+t.slice(0,300));if(window.__madifyLog.length>200)window.__madifyLog.shift();}catch(e){}};['log','warn','error','info'].forEach(function(k){var o=console[k];console[k]=function(){add(k,arguments);return o.apply(console,arguments);};});})();"#;
+
 const ADCLEAN: &str = r#"(()=>{try{
 var h=location.hostname,yt=/(^|\.)youtube(-nocookie)?\.com$/.test(h),sp=/(^|\.)spotify\.com$/.test(h);
 if(yt){

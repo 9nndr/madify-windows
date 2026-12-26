@@ -541,3 +541,6 @@ Skrip dijalankan|Script run|Script ejecutado|脚本已运行|تم تشغيل ا�
 حفظ|Save|Guardar|保存|حفظ|Lưu
 JavaScript di halaman ini|JavaScript on this page|JavaScript en esta página|此页面的 JavaScript|JavaScript في هذه الصفحة|JavaScript trên trang này
 Jalankan|Run|Ejecutar|运行|تشغيل|Chạy
+سجل الكونسول|Console log|Registro de consola|控制台日志|سجل الكونسول|Nhật ký console
+ألوان الصفحة|Page colours|Colores de la página|页面颜色|ألوان الصفحة|Màu trang
+لا يوجد شيء لعرضه|Nothing to show|No hay nada que mostrar|没有可显示的内容|لا يوجد شيء لعرضه|Không có gì để hiển thị

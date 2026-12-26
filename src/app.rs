@@ -365,6 +365,8 @@ pub(crate) const PRO_NOTE: u8 = 17;
 pub(crate) const PRO_NOTES: u8 = 18;
 pub(crate) const PRO_JS: u8 = 19;
 pub(crate) const PRO_HUB: u8 = 20;
+pub(crate) const PRO_CONSOLE: u8 = 21;
+pub(crate) const PRO_COLOURS: u8 = 22;
 
 /// The address without the tracking parameters sites hang on it.
 fn clean_url(u: &str) -> String {
@@ -1476,6 +1478,8 @@ impl App {
             PRO_STATS => v.pro(id, PRO_STATS, "(function(){var d=document;return JSON.stringify({imgs:d.images.length,scripts:d.scripts.length,links:d.links.length,size:(d.documentElement.outerHTML||'').length,res:performance.getEntriesByType('resource').length});})()"),
             PRO_LINKS => v.pro(id, PRO_LINKS, "(function(){var o=[];var a=document.querySelectorAll('a[href]');for(var i=0;i<a.length&&o.length<200;i++){var u=a[i].href;if(!u||u.indexOf('http')!==0)continue;o.push([(a[i].textContent||'').replace(/\\s+/g,' ').trim().slice(0,70)||u,u]);}return JSON.stringify(o);})()"),
             PRO_SOURCE => v.pro(id, PRO_SOURCE, "document.documentElement.outerHTML"),
+            PRO_CONSOLE => v.pro(id, PRO_CONSOLE, "JSON.stringify(window.__madifyLog||[])"),
+            PRO_COLOURS => v.pro(id, PRO_COLOURS, "(function(){var m={},a=document.querySelectorAll('*');for(var i=0;i<a.length&&i<4000;i++){var s=getComputedStyle(a[i]);[s.backgroundColor,s.color].forEach(function(c){if(c&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'){m[c]=(m[c]||0)+1;}});}var k=Object.keys(m).sort(function(x,y){return m[y]-m[x]}).slice(0,16);return JSON.stringify(k);})()"),
             _ => {}
         }
     }
@@ -1503,6 +1507,15 @@ impl App {
                     return;
                 }
                 self.modals.push(Modal::ProLinks(list));
+            }
+            PRO_CONSOLE | PRO_COLOURS => {
+                let list: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
+                if list.is_empty() {
+                    self.modals.push(Modal::Msg(tr("لا يوجد شيء لعرضه").into()));
+                    return;
+                }
+                let rows: Vec<(String, String)> = list.into_iter().map(|x| (x.clone(), x)).collect();
+                self.modals.push(Modal::ProLinks(rows));
             }
             PRO_SOURCE => {
                 let file = std::env::temp_dir().join("madify-page-source.txt");

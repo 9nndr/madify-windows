@@ -2087,6 +2087,8 @@ impl App {
                         item("\u{E8A5}", "Catatan saya", "", Some(Ev::Act(PRO_NOTES))),
                         item("\u{E756}", "Pusat media", "", Some(Ev::Act(PRO_HUB))),
                         item("\u{E943}", "Jalankan skrip", "", Some(Ev::Act(PRO_JS))),
+                        item("\u{E9D9}", "سجل الكونسول", "", Some(Ev::Act(PRO_CONSOLE))),
+                        item("\u{E790}", "ألوان الصفحة", "", Some(Ev::Act(PRO_COLOURS))),
                         sep(),
                         item("\u{E72C}", "Perbarui otomatis 30 detik", "", Some(Ev::Act(PRO_AUTO))),
                         item("\u{E71A}", "Hentikan perbarui otomatis", "", Some(Ev::Act(PRO_AUTOSTOP))),
