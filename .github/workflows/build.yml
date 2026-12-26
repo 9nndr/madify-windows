@@ -366,13 +366,43 @@ jobs:
           if (Test-Path $lnk) { "PROOF: desktop shortcut $lnk written $((Get-Item $lnk).LastWriteTime.ToString('s'))" } else { "PROOF: no desktop shortcut" }
           if ($after -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
 
+      - name: Show the media panel
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          $data = Join-Path $env:LOCALAPPDATA 'BW-A'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
+          Set-Content -Path (Join-Path $data 'sesi.json') -Value '{"tabs":[{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9","title":"x"}],"active":0,"groups":[]}' -Encoding utf8
+          $app = (Resolve-Path dist\BW-A.exe).Path
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://media' -PassThru
+          Start-Sleep -Seconds 18
+          try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
+          Start-Sleep -Seconds 2
+          Shot 'tools-5-media'
+          "MEDIA: captured"
+          Stop-Process -Id $p.Id -Force
+
       - name: Keep the tool screenshots
         if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: tools
-          path: shots/tools-*.png
+          path: |
+            shots/tools-*.png
+            shots/media-*.png
           if-no-files-found: warn
 
       - name: Keep the proof screenshots
