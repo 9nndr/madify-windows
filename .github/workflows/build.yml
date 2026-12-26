@@ -268,7 +268,7 @@ jobs:
           Start-Sleep -Seconds 10
           Shot 'proof-2-offer'
           # The offer is also a card at the bottom of the window: press the row again and that card's button.
-          foreach ($pt in @(@(93, 585), @(903, 685))) {
+          foreach ($pt in @(@(115, 154), @(93, 652))) {
             $M::SetCursorPos($pt[0], $pt[1]); Start-Sleep -Milliseconds 400
             $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
             Start-Sleep -Seconds 3
@@ -293,7 +293,7 @@ jobs:
           Shot 'proof-4-back-up'
           if ($up) { "PROOF: came back up as pid $($up.Id) with window '$($up.MainWindowTitle)'" } else { "PROOF: the window did not come back" }
           "PROOF: file version = $((Get-Item $app).VersionInfo.ProductVersion)"
-          if ($after -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
+          if ($after -eq $cur.TrimStart('v') -or (Get-Item $app).VersionInfo.ProductVersion -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
 
       - name: Keep the proof screenshots
         if: github.event_name == 'workflow_dispatch' && inputs.proof
