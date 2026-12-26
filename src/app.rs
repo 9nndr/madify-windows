@@ -273,6 +273,8 @@ pub enum Ev {
     MediaAll(u8),
     /// Save one image from the panel.
     ImgSave(String, String),
+    /// Turn split screen on or off.
+    Split,
     /// Start the download: cookies, and whether it may be listed on disk.
     MediaGo(crate::media::MediaItem, String, bool),
     /// The same, into a folder the user just chose.
@@ -689,6 +691,10 @@ pub struct App {
     dls: Vec<dl::Dl>,
     /// Images found on the page by the media panel's scan: (title, address).
     hub_imgs: Vec<(String, String)>,
+    /// The tab shown beside the active one in split screen.
+    split: Option<usize>,
+    /// What split screen showed at the last layout, so a change is noticed even when nothing was resized.
+    split_shown: Option<usize>,
     intro: Option<intro::Intro>,
     account: Option<Account>,
     photo: Option<Rc<Image>>,
@@ -930,6 +936,8 @@ impl App {
             timers: (false, false),
             dls: vec![],
             hub_imgs: Vec::new(),
+            split: None,
+            split_shown: None,
             intro: None,
             account: None,
             photo: None,
@@ -1755,6 +1763,11 @@ impl App {
             }
         }
         drop(t);
+        self.split = match self.split {
+            Some(j) if j == i => None,
+            Some(j) if j > i => Some(j - 1),
+            other => other,
+        };
         if i == self.active {
             self.active = i.min(self.tabs.len() - 1);
             self.activate(self.active);
@@ -2592,6 +2605,25 @@ impl App {
                     }
                 }
             }
+            Ev::Split => {
+                if self.split.is_some() {
+                    self.split = None;
+                    self.modals.push(Modal::Msg(tr("Layar terbagi ditutup").into()));
+                } else {
+                    // The page used most recently, other than the one on screen.
+                    let pick = self.tabs.iter().enumerate()
+                        .filter(|(i, t)| *i != self.active && t.page == Page::Web)
+                        .max_by_key(|(_, t)| t.seen)
+                        .map(|(i, _)| i);
+                    match pick {
+                        Some(j) => {
+                            self.split = Some(j);
+                            self.ensure_view(j);
+                        }
+                        None => self.modals.push(Modal::Msg(tr("Buka satu tab lagi untuk layar terbagi.").into())),
+                    }
+                }
+            }
             Ev::ImgSave(title, url) => {
                 let (referer, ua, origin) = match self.tabs.get(self.active) {
                     Some(t) => (t.url.clone(), String::new(), crate::store::host_of(&t.url).to_string()),
@@ -3315,13 +3347,35 @@ impl App {
         if resized {
             self.content = content;
         }
-        let web = self.web_rect();
+        let mut web = self.web_rect();
         let (active, min, intro) = (self.active, self.minimized, self.intro.is_some());
+        // Split screen: this page and one other, side by side. The pane on the sidebar's side is the one the
+        // toolbar and the tabs act on, in either writing direction.
+        let split = self.split.filter(|j| *j < self.tabs.len() && *j != active && self.tabs[*j].page == Page::Web);
+        let mut aside = RECT::default();
+        if split.is_some() {
+            let mid = web.left + (web.right - web.left) / 2;
+            let (a, b) = (
+                rect(web.left, web.top, mid - web.left, web.bottom - web.top),
+                rect(mid, web.top, web.right - mid, web.bottom - web.top),
+            );
+            if crate::lang::rtl() {
+                aside = a;
+                web = b;
+            } else {
+                web = a;
+                aside = b;
+            }
+        }
+        let flipped = split != self.split_shown;
+        self.split_shown = split;
         for (i, t) in self.tabs.iter_mut().enumerate() {
-            let on = i == active && t.page == Page::Web && !min && !intro && t.err.is_none();
+            let main = i == active && t.page == Page::Web && !min && !intro && t.err.is_none();
+            let extra = split == Some(i) && !min && !intro && t.err.is_none();
+            let on = main || extra;
             let Some(v) = &mut t.view else { continue };
-            if on && (resized || !t.shown) {
-                v.bounds(web);
+            if on && (resized || flipped || !t.shown) {
+                v.bounds(if extra { aside } else { web });
             }
             if on != t.shown {
                 v.show(on);

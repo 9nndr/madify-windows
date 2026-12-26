@@ -2066,6 +2066,7 @@ impl App {
                 Modal::ProMenu => {
                     let v = vec![
                         item("\u{E8AB}", "Salin URL bersih", "", Some(Ev::Act(PRO_CLEAN))),
+                        Item { on: self.split.is_some(), ..item("\u{E737}", "Layar terbagi", "", Some(Ev::Split)) },
                         item("\u{E890}", "Mode fokus", "", Some(Ev::Act(PRO_FOCUS))),
                         sep(),
                         item("\u{E70E}", "Gulir pelan", "", Some(Ev::Act(PRO_SLOW))),
