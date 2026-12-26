@@ -2910,6 +2910,13 @@ impl App {
     /// Turn the animation timer on or off as needed.
     fn drive(&mut self) {
 
+        // A tool the command line asked for opens straight away; the page load fills the media panel in later.
+        match self.pending.take() {
+            Some("media") => self.handle(Ev::Act(PRO_HUB)),
+            Some("split") => self.handle(Ev::Split),
+            Some("tools") => self.modals.push(Modal::ProMenu),
+            _ => {}
+        }
         if self.auto_update && !self.auto_ran {
             self.auto_ran = true;
             self.check_now();
