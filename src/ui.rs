@@ -6,6 +6,8 @@ use super::*;
 const PROFILE_NEW: u8 = 255;
 pub(super) const FOLDER_NEW: u8 = 254;
 const AWAKE_NEW: u8 = 252;
+/// The calculator popup.
+pub(super) const CALC: u8 = 250;
 /// The most sites allowed on the list that is never put to sleep.
 pub(super) const AWAKE_MAX: usize = 100;
 pub(super) const FOLDER_NAME: u8 = 253;
@@ -2074,6 +2076,10 @@ impl App {
                         item("\u{E943}", "Sumber halaman", "", Some(Ev::Act(PRO_SOURCE))),
                         sep(),
                         item("\u{E8D7}", "Buat kata sandi", "", Some(Ev::Act(PRO_PASS))),
+                        item("\u{E8EF}", "Kalkulator", "", Some(Ev::Act(PRO_CALC))),
+                        sep(),
+                        item("\u{E72C}", "Perbarui otomatis 30 detik", "", Some(Ev::Act(PRO_AUTO))),
+                        item("\u{E71A}", "Hentikan perbarui otomatis", "", Some(Ev::Act(PRO_AUTOSTOP))),
                     ];
                     self.open_menu(v, 300, 12, None);
                 }
@@ -2757,6 +2763,8 @@ impl App {
                     if !clean.is_empty() && clean != "default" {
                         self.switch_profile(&clean);
                     }
+                } else if g == CALC {
+                    self.calc(&name);
                 } else if g == AWAKE_NEW {
                     if !name.trim().is_empty() && store::site_of(&name).is_none() {
                         self.modals.push(Modal::Msg("Alamat situsnya belum lengkap. Contoh: spotify.com".into()));
@@ -2949,6 +2957,7 @@ impl App {
             Kind::Rename { group, .. } => {
                 let (head, label, ok) = match *group {
                     PROFILE_NEW => (tr("Profil baru"), tr("Nama profil"), tr("Buat")),
+                    CALC => (tr("Kalkulator"), tr("Contoh: (12+8)*3"), tr("Hitung")),
                     AWAKE_NEW => (tr("Situs yang tidak ditidurkan"), tr("Alamat situs, misalnya spotify.com"), tr("Tambah")),
                     MARK_NAME => (tr("Ganti nama bookmark"), tr("Nama"), tr("Simpan")),
                     FOLDER_NEW => (tr("Folder baru"), tr("Nama folder"), tr("Buat")),

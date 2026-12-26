@@ -354,6 +354,9 @@ pub(crate) const PRO_STATS: u8 = 8;
 pub(crate) const PRO_LINKS: u8 = 9;
 pub(crate) const PRO_SOURCE: u8 = 10;
 pub(crate) const PRO_PASS: u8 = 11;
+pub(crate) const PRO_AUTO: u8 = 12;
+pub(crate) const PRO_AUTOSTOP: u8 = 13;
+pub(crate) const PRO_CALC: u8 = 14;
 
 /// The address without the tracking parameters sites hang on it.
 fn clean_url(u: &str) -> String {
@@ -634,6 +637,8 @@ pub struct App {
     asked: Option<Instant>,
     /// When a check last came back, so that About can say the version is the newest one.
     checked: Option<Instant>,
+    /// When the page in front is due to reload itself.
+    refresh_at: Option<Instant>,
     /// Passwords waiting for the engine to be off.
     pass_in: Option<Vec<crate::passwords::Login>>,
     /// Zoom chosen for each site; sites at 100% are not listed.
@@ -862,6 +867,7 @@ impl App {
             upd: None,
             asked: None,
             checked: None,
+            refresh_at: None,
             exts: vec![],
             ext_pop: None, grab: String::new(), lean: false, soft: false,
             ext_busy: None,
@@ -1382,6 +1388,20 @@ impl App {
             self.pro_password();
             return;
         }
+        if t == PRO_CALC {
+            self.open_name(ui::CALC, "");
+            return;
+        }
+        if t == PRO_AUTO {
+            self.refresh_at = Some(Instant::now());
+            self.modals.push(Modal::Msg(tr("Perbarui otomatis 30 detik").into()));
+            return;
+        }
+        if t == PRO_AUTOSTOP {
+            self.refresh_at = None;
+            self.modals.push(Modal::Msg(tr("Hentikan perbarui otomatis").into()));
+            return;
+        }
         let web = tab.page == Page::Web;
         let Some(v) = tab.view.as_ref().filter(|_| web) else {
             self.modals.push(Modal::Msg(tr("Buka satu situs dulu, lalu coba lagi.").into()));
@@ -1431,6 +1451,18 @@ impl App {
                 crate::shell::open_link(&file.display().to_string());
             }
             _ => {}
+        }
+    }
+
+    /// A sum typed into the calculator popup.
+    fn calc(&mut self, text: &str) {
+        match crate::calc::eval(text) {
+            Some(v) => {
+                let n = if v.fract() == 0.0 { format!("{:.0}", v) } else { format!("{}", (v * 1e6).round() / 1e6) };
+                crate::set_clip(self.hwnd, &n);
+                self.modals.push(Modal::Msg(lang::trf("Hasil: {}", &[&n])));
+            }
+            None => self.modals.push(Modal::Msg(tr("Tidak bisa dihitung").into())),
         }
     }
 
@@ -2817,6 +2849,12 @@ impl App {
 
     /// Memory saver: put tabs to sleep that are neither visible nor audible.
     fn tick(&mut self) -> bool {
+        if let Some(at) = self.refresh_at {
+            if at.elapsed() >= Duration::from_secs(30) {
+                self.refresh_at = Some(Instant::now());
+                self.command(Cmd::Reload);
+            }
+        }
         dl::release_old();
         self.save_all();
         self.maybe_sync();

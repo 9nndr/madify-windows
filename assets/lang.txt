@@ -517,3 +517,11 @@ Gambar {} · Skrip {} · Tautan {} · Ukuran {} KB · Permintaan {}|Images {} ·
 {} tautan|{} links|{} enlaces|{} 个链接|{} رابط|{} liên kết
 Tidak ada tautan di halaman ini.|No links on this page.|No hay enlaces en esta página.|此页面没有链接。|لا توجد روابط في هذه الصفحة.|Trang này không có liên kết.
 Kata sandi baru, sudah disalin: {}|New password, copied: {}|Contraseña nueva, copiada: {}|新密码，已复制：{}|كلمة مرور جديدة، تم نسخها: {}|Mật khẩu mới, đã sao chép: {}
+Buka satu situs dulu, lalu coba lagi.|Open a website first, then try again.|Abre primero un sitio web e inténtalo de nuevo.|请先打开一个网站，然后重试。|افتح موقعًا أولًا ثم حاول مرة أخرى.|Mở một trang web trước rồi thử lại.
+Perbarui otomatis 30 detik|Auto-refresh every 30 s|Actualizar cada 30 s|每 30 秒自动刷新|تحديث تلقائي كل ٣٠ ثانية|Tự làm mới mỗi 30 giây
+Hentikan perbarui otomatis|Stop auto-refresh|Detener la actualización|停止自动刷新|إيقاف التحديث التلقائي|Dừng tự làm mới
+Kalkulator|Calculator|Calculadora|计算器|آلة حاسبة|Máy tính
+Hasil: {}|Result: {}|Resultado: {}|结果：{}|الناتج: {}|Kết quả: {}
+Tidak bisa dihitung|That cannot be calculated|Eso no se puede calcular|无法计算|لا يمكن حساب هذا|Không tính được
+Contoh: (12+8)*3|Example: (12+8)*3|Ejemplo: (12+8)*3|例如：(12+8)*3|مثال: (12+8)*3|Ví dụ: (12+8)*3
+Hitung|Calculate|Calcular|计算|احسب|Tính
