@@ -1330,7 +1330,7 @@ impl App {
         }
         self.asked = Some(Instant::now());
         if let Some((api, trusted)) = update::source() {
-            self.update_job(move || Some(update::check(&api, &trusted).map_or(update::Msg::None, update::Msg::News)));
+            self.update_job(move || Some(update::check_latest(&api, &trusted).map_or(update::Msg::None, update::Msg::News)));
         }
     }
 

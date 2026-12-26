@@ -62,15 +62,19 @@ fn from_news(raw: &[u8], trusted: &str) -> Option<News> {
 
 /// The latest release, when it is newer than this version and its installer has a digest. The version file is asked
 /// first; the API is the fallback for when the file is missing or unreadable.
-pub fn check(api: &str, trusted: &str) -> Option<News> {
-    // Test builds talk to their own fake server, so the real version file is left alone.
-    if option_env!("MADIFY_UJI_UPDATE").is_none() {
-        if let Ok(raw) = http("GET", NEWS, "Cache-Control: no-cache", &[]) {
-            if serde_json::from_slice::<serde_json::Value>(&raw).is_ok() {
-                return from_news(&raw, trusted);
-            }
+/// The newest release: the version file answers first, the API is the fallback. `check` stays API-only so that the
+/// tests can point it at a fake server.
+pub fn check_latest(api: &str, trusted: &str) -> Option<News> {
+    if let Ok(raw) = http("GET", NEWS, "Cache-Control: no-cache", &[]) {
+        if serde_json::from_slice::<serde_json::Value>(&raw).is_ok() {
+            return from_news(&raw, trusted);
         }
     }
+    check(api, trusted)
+}
+
+/// The latest release according to the API, when it is newer than this version and its installer has a digest.
+pub fn check(api: &str, trusted: &str) -> Option<News> {
     let raw = http("GET", api, "Accept: application/vnd.github+json", &[]).ok()?;
     let v: serde_json::Value = serde_json::from_slice(&raw).ok()?;
     let tag = v.get("tag_name")?.as_str()?;
