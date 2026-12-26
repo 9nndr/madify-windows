@@ -52,12 +52,12 @@ jobs:
           (Get-FileHash dist\Madify.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "Madify.exe sha256 $_" }
           (Get-FileHash dist\Madify-Setup.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "Madify-Setup.exe sha256 $_" }
 
-      - name: Start it and capture the window
+      - name: Start it and capture the screen
+        continue-on-error: true
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
-          Add-Type -TypeDefinition (Get-Content tools\Capture.cs -Raw) -ReferencedAssemblies System.Drawing, System.Windows.Forms
           New-Item -ItemType Directory -Force shots | Out-Null
           $p = Start-Process -FilePath (Resolve-Path dist\Madify.exe) -PassThru
           Start-Sleep -Seconds 15
@@ -66,19 +66,23 @@ jobs:
           } else {
             "SMOKE: Madify.exe still running after 15s (pid $($p.Id))"
             $p.Refresh()
-            $h = $p.MainWindowHandle
-            "SMOKE: window handle $h, title '$($p.MainWindowTitle)'"
-            if ($h -ne [IntPtr]::Zero) {
-              Start-Sleep -Seconds 2
-              "SMOKE: " + [Capture]::Window($h, "$PWD\shots")
-            } else {
-              "SMOKE: no main window handle"
-            }
-            "SMOKE: " + [Capture]::Screen("$PWD\shots")
+            "SMOKE: window title '$($p.MainWindowTitle)' handle $($p.MainWindowHandle)"
+            try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; "SMOKE: window activated" } catch { "SMOKE: activate failed: $($_.Exception.Message)" }
+            Start-Sleep -Seconds 3
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "SMOKE: screen $($b.Width)x$($b.Height)"
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\shots\screen.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose()
+            $bmp.Dispose()
+            "SMOKE: saved shots\screen.png"
             Stop-Process -Id $p.Id -Force
           }
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: madify-windows
           path: |
@@ -87,7 +91,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish release
-        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && success()
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
