@@ -1413,7 +1413,7 @@ impl App {
                 let cx = x + w / 2;
                 c.logo(cx - s(38), y + s(16), s(76));
                 c.text("Madify", &rect(x, y + s(96), w, s(36)), &self.fonts.head, k.text, CENTER);
-                c.text("\u{13269}\u{1D468} \u{1D475} \u{1D470} \u{1D479}\u{1326A}", &rect(x, y + s(130), w, s(34)), &self.fonts.head, ac, CENTER);
+                c.text("\u{1D468} \u{1D475} \u{1D470} \u{1D479}", &rect(x, y + s(130), w, s(34)), &self.fonts.head, ac, CENTER);
                 c.text(&trf("Versi {}", &[&env!("CARGO_PKG_VERSION")]), &rect(x, y + s(170), w, s(22)), &self.fonts.bold, k.dim, CENTER);
                 let e = trf("Aplikasi ditulis dengan Rust  ·  Mesin web: WebView2 {}", &[&engine::version()]);
                 c.text(&e, &rect(x + s(16), y + s(196), w - s(32), s(22)), &self.fonts.ui, k.dim, CENTER);

@@ -456,7 +456,8 @@ impl Canvas {
                 GdipFillPath(self.g, brush as _, path);
                 GdipDeletePath(path);
             }
-            let bar = self.at(&rect(x + (30.0 * k) as i32, y + (58.0 * k) as i32, (40.0 * k) as i32, (14.0 * k) as i32));
+            // x is already mirrored, so the crossbar is placed in device space.
+            let bar = rect(x + (30.0 * k) as i32, y + (58.0 * k) as i32, (40.0 * k) as i32, (14.0 * k) as i32);
             GdipFillRectangleI(self.g, brush as _, bar.left, bar.top, bar.right - bar.left, bar.bottom - bar.top);
             GdipDeleteBrush(brush as _);
         }
