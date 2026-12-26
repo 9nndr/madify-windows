@@ -90,14 +90,14 @@ jobs:
           $setup = (Resolve-Path dist\Madify-Setup.exe).Path
           $p = Start-Process -FilePath $setup -ArgumentList '--silent' -PassThru -Wait
           "INSTALL: installer exit code $($p.ExitCode)"
-          $home = Join-Path $env:LOCALAPPDATA 'Programs\Madify'
-          if (-not (Test-Path $home)) { "INSTALL: nothing at $home"; exit 0 }
-          Get-ChildItem $home | ForEach-Object { "INSTALL: file $($_.Name) $($_.Length) bytes" }
-          $bytes = (Get-ChildItem $home -Recurse -File | Measure-Object Length -Sum).Sum
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Madify'
+          if (-not (Test-Path $dir)) { "INSTALL: nothing at $dir"; exit 0 }
+          Get-ChildItem $dir | ForEach-Object { "INSTALL: file $($_.Name) $($_.Length) bytes" }
+          $bytes = (Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum
           "INSTALL: size on disk $bytes bytes ($([math]::Round($bytes / 1MB, 2)) MB)"
           $un = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify' -ErrorAction SilentlyContinue
           "INSTALL: uninstall entry DisplayName=$($un.DisplayName) DisplayVersion=$($un.DisplayVersion) Publisher=$($un.Publisher)"
-          $app = Join-Path $home 'Madify.exe'
+          $app = Join-Path $dir 'Madify.exe'
           if (Test-Path $app) {
             $q = Start-Process -FilePath $app -PassThru
             Start-Sleep -Seconds 12
