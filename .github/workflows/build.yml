@@ -238,33 +238,25 @@ jobs:
           # Two pages, so that split screen has something to put beside the first one.
           $sesi = '{"tabs":[{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9","title":"x"},{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9","title":"y"}],"active":0,"groups":[]}'
           Set-Content -Path (Join-Path $data 'sesi.json') -Value $sesi -Encoding utf8
-          $p = Start-Process -FilePath (Resolve-Path dist\Madify.exe) -PassThru
+          $app = (Resolve-Path dist\Madify.exe).Path
+          # Split screen, straight from the command line: two pages restored, then the split.
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://split' -PassThru
           Start-Sleep -Seconds 16
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
-          Shot 'tools-0-page'
-          "TOOLS: window '$($p.MainWindowTitle)'"
-          # The menu button at the left end of the toolbar, then Tools at the foot of that menu.
-          Press 28 64
-          Start-Sleep -Seconds 2
-          Shot 'tools-1-menu'
-          Press 250 529
-          Start-Sleep -Seconds 2
-          Shot 'tools-2-tools'
-          # Split screen is the second row of the tools menu.
-          Press 250 45
-          Start-Sleep -Seconds 3
           Shot 'tools-3-split'
           $f = Join-Path $data 'split.txt'
           if (Test-Path $f) { "SPLIT: " + (Get-Content $f -Raw) } else { "SPLIT: nothing written" }
-          # Media Hub, further down the same menu.
-          Press 28 64
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 3
+          # The media panel, the same way.
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://media' -PassThru
+          Start-Sleep -Seconds 16
+          try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
-          Press 250 529
-          Start-Sleep -Seconds 2
-          Press 250 516
-          Start-Sleep -Seconds 5
           Shot 'tools-4-hub'
+          $h = Join-Path $data 'hub.txt'
+          if (Test-Path $h) { "HUB: " + (Get-Content $h -Raw) } else { "HUB: nothing written" }
           "TOOLS: captured"
           Stop-Process -Id $p.Id -Force
 

@@ -691,6 +691,8 @@ pub struct App {
     dls: Vec<dl::Dl>,
     /// Images found on the page by the media panel's scan: (title, address).
     hub_imgs: Vec<(String, String)>,
+    /// A tool the command line asked for, run once the window is up.
+    pending: Option<&'static str>,
     /// The tab shown beside the active one in split screen.
     split: Option<usize>,
     /// What split screen showed at the last layout, so a change is noticed even when nothing was resized.
@@ -936,6 +938,7 @@ impl App {
             timers: (false, false),
             dls: vec![],
             hub_imgs: Vec::new(),
+            pending: None,
             split: None,
             split_shown: None,
             intro: None,
@@ -996,6 +999,10 @@ impl App {
         if let Some(u) = url {
             if u.eq_ignore_ascii_case("madify://update") {
                 self.auto_update = true;
+            } else if u.eq_ignore_ascii_case("madify://media") {
+                self.pending = Some("media");
+            } else if u.eq_ignore_ascii_case("madify://split") {
+                self.pending = Some("split");
             } else {
                 self.add_tab(&store::resolve(&u, self.set.engine), "");
                 self.active = self.tabs.len() - 1;
@@ -1525,6 +1532,7 @@ impl App {
         if t == PRO_HUB {
             // One panel for everything on the page: images by script, video and audio from the engine.
             self.hub_imgs.clear();
+            let _ = std::fs::write(self.dir.join("hub.txt"), "opened");
             self.modals.push(Modal::MediaMenu(0));
             if let Some(v) = self.tabs[i].view.as_ref().filter(|_| self.tabs[i].page == Page::Web) {
                 v.pro(self.tabs[i].id, PRO_HUB_IMGS, HUB_IMGS);
@@ -1700,6 +1708,14 @@ impl App {
         self.typed = false;
         self.hide_suggest();
         self.scroll = 0;
+        let low = url.to_ascii_lowercase();
+        if low == "madify://media" || low == "madify://split" {
+            // Two tools that are actions, not pages: the media panel and split screen.
+            self.typed = false;
+            self.hide_suggest();
+            self.handle(if low.ends_with("media") { Ev::Act(PRO_HUB) } else { Ev::Split });
+            return;
+        }
         if url.to_ascii_lowercase().starts_with("madify://") {
             self.cur().page = Page::from_url(url);
             self.entered_page();
@@ -2868,6 +2884,11 @@ impl App {
     /// Turn the animation timer on or off as needed.
     fn drive(&mut self) {
 
+        match self.pending.take() {
+            Some("media") => self.handle(Ev::Act(PRO_HUB)),
+            Some("split") => self.handle(Ev::Split),
+            _ => {}
+        }
         if self.auto_update && !self.auto_ran {
             self.auto_ran = true;
             self.check_now();
