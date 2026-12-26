@@ -269,6 +269,14 @@ pub enum Ev {
     MediaGo(crate::media::MediaItem, String, bool),
     /// The same, into a folder the user just chose.
     MediaTo(crate::media::MediaItem, String, bool, PathBuf),
+    /// Open the Tools menu.
+    ProMenu,
+    /// A tool from the Tools menu.
+    Act(u8),
+    /// Put this text on the clipboard.
+    Copy(String),
+    /// A tool's JavaScript finished: tab, tool, result.
+    Pro(u64, u8, String),
 }
 
 /// A file the user is asked to place.
@@ -332,14 +340,6 @@ pub enum Modal {
     ConfirmClearData,
     Private,
     Destroy,
-    /// Open the Tools menu.
-    ProMenu,
-    /// A tool from the Tools menu.
-    Act(u8),
-    /// Put this text on the clipboard.
-    Copy(String),
-    /// A tool's JavaScript finished: tab, tool, result.
-    Pro(u64, u8, String),
 }
 
 /// The tools in the Tools menu.
