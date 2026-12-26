@@ -500,3 +500,20 @@ Versi {} siap dipasang|Version {} is ready to install|La versión {} está lista
 Periksa pembaruan|Check for updates|Buscar actualizaciones|检查更新|التحقق من التحديث|Kiểm tra cập nhật
 Kamu memakai versi terbaru|You are on the latest version|Tienes la última versión|你已是最新版本|أنت على آخر إصدار|Bạn đang dùng bản mới nhất
 Periksa|Check|Buscar|检查|تحقق|Kiểm tra
+Alat|Tools|Herramientas|工具|أدوات|Công cụ
+Salin URL bersih|Copy clean URL|Copiar URL limpia|复制干净链接|نسخ الرابط النظيف|Sao chép URL sạch
+Mode fokus|Focus mode|Modo enfoque|专注模式|وضع التركيز|Chế độ tập trung
+Gulir pelan|Scroll slowly|Desplazar despacio|缓慢滚动|تمرير بطيء|Cuộn chậm
+Gulir cepat|Scroll fast|Desplazar rápido|快速滚动|تمرير سريع|Cuộn nhanh
+Hentikan gulir|Stop scrolling|Detener el desplazamiento|停止滚动|إيقاف التمرير|Dừng cuộn
+Ke atas|Jump to top|Ir arriba|回到顶部|أعلى الصفحة|Lên đầu trang
+Ke bawah|Jump to bottom|Ir abajo|回到底部|أسفل الصفحة|Xuống cuối trang
+Statistik halaman|Page stats|Estadísticas de la página|页面统计|إحصاءات الصفحة|Thống kê trang
+Ambil tautan|Extract links|Extraer enlaces|提取链接|استخراج الروابط|Trích xuất liên kết
+Sumber halaman|Page source|Código fuente|网页源代码|كود المصدر|Mã nguồn trang
+Buat kata sandi|Generate password|Generar contraseña|生成密码|توليد كلمة مرور|Tạo mật khẩu
+Tersalin|Copied|Copiado|已复制|تم النسخ|Đã sao chép
+Gambar {} · Skrip {} · Tautan {} · Ukuran {} KB · Permintaan {}|Images {} · Scripts {} · Links {} · Size {} KB · Requests {}|Imágenes {} · Guiones {} · Enlaces {} · Tamaño {} KB · Peticiones {}|图片 {} · 脚本 {} · 链接 {} · 大小 {} KB · 请求 {}|الصور {} · السكربتات {} · الروابط {} · الحجم {} كيلوبايت · الطلبات {}|Ảnh {} · Script {} · Liên kết {} · Kích thước {} KB · Yêu cầu {}
+{} tautan|{} links|{} enlaces|{} 个链接|{} رابط|{} liên kết
+Tidak ada tautan di halaman ini.|No links on this page.|No hay enlaces en esta página.|此页面没有链接。|لا توجد روابط في هذه الصفحة.|Trang này không có liên kết.
+Kata sandi baru, sudah disalin: {}|New password, copied: {}|Contraseña nueva, copiada: {}|新密码，已复制：{}|كلمة مرور جديدة، تم نسخها: {}|Mật khẩu mới, đã sao chép: {}

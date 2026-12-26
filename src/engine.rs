@@ -714,6 +714,16 @@ impl View {
             self.web.CallDevToolsProtocolMethod(windows::core::w!("Emulation.setUserAgentOverride"), &HSTRING::from(meta.to_string()), None)
         }
     }
+    /// Run a snippet in the page and hand its result back as `Ev::Pro`, tagged with the tool that asked.
+    pub fn pro(&self, id: u64, tag: u8, js: &str) {
+        let done = ExecuteScriptCompletedHandler::create(Box::new(move |_, r| {
+            let out = r.map(|h| h.to_string()).unwrap_or_default();
+            post(Ev::Pro(id, tag, out));
+            Ok(())
+        }));
+        let _ = unsafe { self.web.ExecuteScript(&HSTRING::from(js), &done) };
+    }
+
     /// Sites that support dark mode follow Madify's theme.
     pub fn post_msg(&self, json: &str) {
         let _ = unsafe { self.web.PostWebMessageAsJson(&HSTRING::from(json)) };

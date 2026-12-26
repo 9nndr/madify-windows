@@ -2050,12 +2050,40 @@ impl App {
                         cmd("\u{E749}", "Cetak", "Ctrl+P", Cmd::Print),
                         sep(),
                         cmd("\u{E950}", "Pemakaian memori", "", Cmd::Memory),
+                        item("\u{E90F}", "Alat", "", Some(Ev::ProMenu)),
                         item("\u{E771}", "Tema", "", Some(Ev::Section(0))),
                         cmd("\u{E713}", "Pengaturan", "", Cmd::Settings),
                         item("\u{E77B}", "Profil", "", Some(Ev::ProfileMenu)),
                         cmd("\u{E7E8}", "Keluar", "", Cmd::Quit),
                     ];
                     self.open_menu(v, 324, 1, Some(Hit::Menu));
+                }
+                Modal::ProMenu => {
+                    let v = vec![
+                        item("\u{E8AB}", "Salin URL bersih", "", Some(Ev::Act(PRO_CLEAN))),
+                        item("\u{E890}", "Mode fokus", "", Some(Ev::Act(PRO_FOCUS))),
+                        sep(),
+                        item("\u{E70E}", "Gulir pelan", "", Some(Ev::Act(PRO_SLOW))),
+                        item("\u{E70D}", "Gulir cepat", "", Some(Ev::Act(PRO_FAST))),
+                        item("\u{E769}", "Hentikan gulir", "", Some(Ev::Act(PRO_STOP))),
+                        item("\u{E74A}", "Ke atas", "", Some(Ev::Act(PRO_TOP))),
+                        item("\u{E74B}", "Ke bawah", "", Some(Ev::Act(PRO_BOTTOM))),
+                        sep(),
+                        item("\u{E9D9}", "Statistik halaman", "", Some(Ev::Act(PRO_STATS))),
+                        item("\u{E71B}", "Ambil tautan", "", Some(Ev::Act(PRO_LINKS))),
+                        item("\u{E943}", "Sumber halaman", "", Some(Ev::Act(PRO_SOURCE))),
+                        sep(),
+                        item("\u{E8D7}", "Buat kata sandi", "", Some(Ev::Act(PRO_PASS))),
+                    ];
+                    self.open_menu(v, 300, 12, None);
+                }
+                Modal::ProLinks(list) => {
+                    let n = list.len();
+                    let mut v = vec![Item { look: Look::Banner, glyph: "", text: lang::trf("{} tautan", &[&n]), key: "", on: false, ev: None }];
+                    for (t, u) in list {
+                        v.push(Item { look: Look::Row, glyph: "\u{E71B}", text: if t.is_empty() { u.clone() } else { t }, key: "", on: false, ev: Some(Ev::Copy(u)) });
+                    }
+                    self.open_menu(v, 380, 13, None);
                 }
                 Modal::ProfileMenu => {
                     let cur = self.current_profile();

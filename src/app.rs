@@ -284,6 +284,10 @@ struct EngineSet(String, bool, #[serde(default)] bool);
 
 pub enum Modal {
     MainMenu,
+    /// The Tools menu.
+    ProMenu,
+    /// Links found on the page: the text to show, and the address to copy.
+    ProLinks(Vec<(String, String)>),
     TabMenu(u64, bool),
     GroupMenu(u64),
     ProfileMenu,
@@ -328,6 +332,39 @@ pub enum Modal {
     ConfirmClearData,
     Private,
     Destroy,
+    /// Open the Tools menu.
+    ProMenu,
+    /// A tool from the Tools menu.
+    Act(u8),
+    /// Put this text on the clipboard.
+    Copy(String),
+    /// A tool's JavaScript finished: tab, tool, result.
+    Pro(u64, u8, String),
+}
+
+/// The tools in the Tools menu.
+pub(crate) const PRO_CLEAN: u8 = 1;
+pub(crate) const PRO_FOCUS: u8 = 2;
+pub(crate) const PRO_SLOW: u8 = 3;
+pub(crate) const PRO_FAST: u8 = 4;
+pub(crate) const PRO_STOP: u8 = 5;
+pub(crate) const PRO_TOP: u8 = 6;
+pub(crate) const PRO_BOTTOM: u8 = 7;
+pub(crate) const PRO_STATS: u8 = 8;
+pub(crate) const PRO_LINKS: u8 = 9;
+pub(crate) const PRO_SOURCE: u8 = 10;
+pub(crate) const PRO_PASS: u8 = 11;
+
+/// The address without the tracking parameters sites hang on it.
+fn clean_url(u: &str) -> String {
+    const DROP: [&str; 12] = ["utm_", "fbclid", "gclid", "igshid", "msclkid", "yclid", "mc_cid", "mc_eid", "_ga", "ref_src", "spm", "si"];
+    let Some((base, query)) = u.split_once('?') else { return u.to_string() };
+    let (query, tail) = match query.split_once('#') {
+        Some((q, f)) => (q, format!("#{f}")),
+        None => (query, String::new()),
+    };
+    let kept: Vec<&str> = query.split('&').filter(|p| !p.is_empty() && !DROP.iter().any(|d| p.to_ascii_lowercase().starts_with(d))).collect();
+    if kept.is_empty() { format!("{base}{tail}") } else { format!("{base}?{}{tail}", kept.join("&")) }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -1331,6 +1368,86 @@ impl App {
         self.modals.push(Modal::Msg(format!("{}\n\n{e}", tr("Halaman tidak bisa dibuka."))));
     }
 
+    /// Run one of the Tools menu entries on the page in front.
+    fn pro_tool(&mut self, t: u8) {
+        let i = self.active;
+        let Some(tab) = self.tabs.get(i) else { return };
+        let id = tab.id;
+        let url = tab.url.clone();
+        if t == PRO_CLEAN {
+            self.handle(Ev::Copy(clean_url(&url)));
+            return;
+        }
+        if t == PRO_PASS {
+            self.pro_password();
+            return;
+        }
+        let web = tab.page == Page::Web;
+        let Some(v) = tab.view.as_ref().filter(|_| web) else {
+            self.modals.push(Modal::Msg(tr("Buka satu situs dulu, lalu coba lagi.").into()));
+            return;
+        };
+        match t {
+            PRO_FOCUS => v.pro(id, PRO_FOCUS, "(function(){var r=document.documentElement;r.style.filter=r.style.filter?'':'grayscale(1)';return r.style.filter?'on':'off';})()"),
+            PRO_SLOW => v.pro(id, PRO_SLOW, "(function(){if(window.__madifyScroll)cancelAnimationFrame(window.__madifyScroll);var f=function(){window.scrollBy(0,2);window.__madifyScroll=requestAnimationFrame(f);};window.__madifyScroll=requestAnimationFrame(f);return 'slow';})()"),
+            PRO_FAST => v.pro(id, PRO_FAST, "(function(){if(window.__madifyScroll)cancelAnimationFrame(window.__madifyScroll);var f=function(){window.scrollBy(0,7);window.__madifyScroll=requestAnimationFrame(f);};window.__madifyScroll=requestAnimationFrame(f);return 'fast';})()"),
+            PRO_STOP => v.pro(id, PRO_STOP, "(function(){if(window.__madifyScroll)cancelAnimationFrame(window.__madifyScroll);window.__madifyScroll=null;return 'stop';})()"),
+            PRO_TOP => v.pro(id, PRO_TOP, "window.scrollTo({top:0,behavior:'smooth'});'top'"),
+            PRO_BOTTOM => v.pro(id, PRO_BOTTOM, "window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});'bottom'"),
+            PRO_STATS => v.pro(id, PRO_STATS, "(function(){var d=document;return JSON.stringify({imgs:d.images.length,scripts:d.scripts.length,links:d.links.length,size:(d.documentElement.outerHTML||'').length,res:performance.getEntriesByType('resource').length});})()"),
+            PRO_LINKS => v.pro(id, PRO_LINKS, "(function(){var o=[];var a=document.querySelectorAll('a[href]');for(var i=0;i<a.length&&o.length<200;i++){var u=a[i].href;if(!u||u.indexOf('http')!==0)continue;o.push([(a[i].textContent||'').replace(/\\s+/g,' ').trim().slice(0,70)||u,u]);}return JSON.stringify(o);})()"),
+            PRO_SOURCE => v.pro(id, PRO_SOURCE, "document.documentElement.outerHTML"),
+            _ => {}
+        }
+    }
+
+    /// What a tool's JavaScript answered.
+    fn pro_result(&mut self, _id: u64, tag: u8, raw: &str) {
+        let text = match serde_json::from_str::<serde_json::Value>(raw) {
+            Ok(serde_json::Value::String(s)) => s,
+            Ok(v) => v.to_string(),
+            Err(_) => raw.trim().trim_matches('"').to_string(),
+        };
+        match tag {
+            PRO_STATS => {
+                let v: serde_json::Value = serde_json::from_str(&text).unwrap_or(serde_json::Value::Null);
+                let g = |k: &str| v.get(k).and_then(|x| x.as_u64()).unwrap_or(0).to_string();
+                let (imgs, scripts, links, res) = (g("imgs"), g("scripts"), g("links"), g("res"));
+                let kb = ((v.get("size").and_then(|x| x.as_u64()).unwrap_or(0) + 1023) / 1024).to_string();
+                let msg = lang::trf("Gambar {} · Skrip {} · Tautan {} · Ukuran {} KB · Permintaan {}", &[&imgs, &scripts, &links, &kb, &res]);
+                self.modals.push(Modal::Msg(msg));
+            }
+            PRO_LINKS => {
+                let list: Vec<(String, String)> = serde_json::from_str(&text).unwrap_or_default();
+                if list.is_empty() {
+                    self.modals.push(Modal::Msg(tr("Tidak ada tautan di halaman ini.").into()));
+                    return;
+                }
+                self.modals.push(Modal::ProLinks(list));
+            }
+            PRO_SOURCE => {
+                let file = std::env::temp_dir().join("madify-page-source.txt");
+                let _ = std::fs::write(&file, text.as_bytes());
+                crate::shell::open_link(&file.display().to_string());
+            }
+            _ => {}
+        }
+    }
+
+    /// A password for a signup, made here and never stored.
+    fn pro_password(&mut self) {
+        const CS: &[u8] = b"abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+?";
+        let mut seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1);
+        seed ^= (std::process::id() as u64) << 32;
+        let mut out = String::new();
+        for _ in 0..20 {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            out.push(CS[((seed >> 33) as usize) % CS.len()] as char);
+        }
+        crate::set_clip(self.hwnd, &out);
+        self.modals.push(Modal::Msg(lang::trf("Kata sandi baru, sudah disalin: {}", &[&out])));
+    }
+
     fn env_failed(&mut self, e: &windows::core::Error) {
         self.env_creating = false;
         for t in &mut self.tabs {
@@ -1643,6 +1760,13 @@ impl App {
                 }
             }
             Ev::EnvReady(Err(e)) => self.env_failed(&e),
+            Ev::ProMenu => self.modals.push(Modal::ProMenu),
+            Ev::Act(t) => self.pro_tool(t),
+            Ev::Copy(t) => {
+                crate::set_clip(self.hwnd, &t);
+                self.modals.push(Modal::Msg(tr("Tersalin").into()));
+            }
+            Ev::Pro(id, tag, json) => self.pro_result(id, tag, &json),
             Ev::ViewReady(id, r) => self.view_ready(id, r),
             Ev::EngineDied => {
                 if self.env.take().is_some() {
