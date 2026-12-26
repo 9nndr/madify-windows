@@ -650,6 +650,9 @@ pub struct App {
     last_sync: Option<Instant>,
     /// The new version on offer, and whether its installer is being downloaded.
     news: Option<update::News>,
+    /// `--check-update`: run the About button's check, then take the update without a second click.
+    auto_update: bool,
+    auto_ran: bool,
     fetching: bool,
     upd: Option<std::sync::mpsc::Receiver<update::Msg>>,
     asked: Option<Instant>,
@@ -881,6 +884,8 @@ impl App {
             sync_state: 0,
             last_sync: None,
             news: None,
+            auto_update: false,
+            auto_ran: false,
             fetching: false,
             upd: None,
             asked: None,
@@ -924,8 +929,12 @@ impl App {
             self.active = s.active.min(self.tabs.len().saturating_sub(1));
         }
         if let Some(u) = url {
-            self.add_tab(&store::resolve(&u, self.set.engine), "");
-            self.active = self.tabs.len() - 1;
+            if u.eq_ignore_ascii_case("madify://update") {
+                self.auto_update = true;
+            } else {
+                self.add_tab(&store::resolve(&u, self.set.engine), "");
+                self.active = self.tabs.len() - 1;
+            }
         }
         if self.tabs.is_empty() {
             let own = self.ext_newtab().filter(|_| self.set.welcomed);
@@ -1369,6 +1378,9 @@ impl App {
             update::Msg::News(n) => {
                 self.checked = Some(Instant::now());
                 self.news = Some(n);
+                if self.auto_update {
+                    self.upgrade();
+                }
             }
             update::Msg::Ready(setup) => {
                 // The installer waits for Madify to close, replaces this exe, then opens it again.
@@ -2679,7 +2691,11 @@ impl App {
 
     /// Turn the animation timer on or off as needed.
     fn drive(&mut self) {
-        self.side_timers();
+
+        if self.auto_update && !self.auto_ran {
+            self.auto_ran = true;
+            self.check_now();
+        }        self.side_timers();
         let ms = match self.moving() {
             false => 0,
             true if self.easing() => 15,

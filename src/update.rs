@@ -65,9 +65,10 @@ fn from_news(raw: &[u8], trusted: &str) -> Option<News> {
 /// The newest release: the version file answers first, the API is the fallback. `check` stays API-only so that the
 /// tests can point it at a fake server.
 pub fn check_latest(api: &str, trusted: &str) -> Option<News> {
+    // A version file that names nothing newer may simply be a cached copy, so the API still gets asked.
     if let Ok(raw) = http("GET", NEWS, "Cache-Control: no-cache", &[]) {
-        if serde_json::from_slice::<serde_json::Value>(&raw).is_ok() {
-            return from_news(&raw, trusted);
+        if let Some(n) = from_news(&raw, trusted) {
+            return Some(n);
         }
     }
     check(api, trusted)

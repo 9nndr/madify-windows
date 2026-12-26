@@ -249,23 +249,40 @@ jobs:
           $data = Join-Path $env:LOCALAPPDATA 'Madify'
           New-Item -ItemType Directory -Force $data | Out-Null
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
+          $before = (Get-ItemProperty $key).DisplayVersion
           $app = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe'
-          $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
-          Start-Sleep -Seconds 18
+          # --check-update runs the About button's own path: read the version file, download, match the SHA-256, run the
+          # installer, come back up. No pixel is guessed, so the outcome can be read rather than squinted at.
+          $p = Start-Process -FilePath $app -ArgumentList '--check-update' -PassThru
+          Start-Sleep -Seconds 10
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
-          Start-Sleep -Seconds 2
-          Shot 'proof-1-offer'
-          "PROOF: the app was running as $((Get-Item $app).VersionInfo.ProductVersion) with window '$($p.MainWindowTitle)'"
-          $M::SetCursorPos(88, 585)
-          Start-Sleep -Milliseconds 400
-          $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
-          $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
-          "PROOF: pressed the update button"
-          Start-Sleep -Seconds 6
-          Shot 'proof-2-download'
-          Start-Sleep -Seconds 50
-          Shot 'proof-3-after'
-          $v = (Get-ItemProperty $key).DisplayVersion
-          "PROOF: installed after = $v"
+          Start-Sleep -Seconds 1
+          Shot 'proof-1-check'
+          "PROOF: the app was running as $((Get-Item $app).VersionInfo.ProductVersion), registry says $before"
+          $after = $before
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 5
+            $after = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DisplayVersion
+            if ($after -and $after -ne $before) { break }
+          }
+          "PROOF: installed after = $after"
+          $up = $null
+          for ($i = 0; $i -lt 24; $i++) {
+            $up = Get-Process Madify -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+            if ($up) { break }
+            Start-Sleep -Seconds 5
+          }
+          Start-Sleep -Seconds 3
+          Shot 'proof-2-back-up'
+          if ($up) { "PROOF: came back up as pid $($up.Id) with window '$($up.MainWindowTitle)'" } else { "PROOF: the window did not come back" }
           "PROOF: file version = $((Get-Item $app).VersionInfo.ProductVersion)"
-          Get-Process Madify -ErrorAction SilentlyContinue | ForEach-Object { "PROOF: running pid $($_.Id) title '$($_.MainWindowTitle)'" }
+          if ($after -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
+
+      - name: Keep the proof screenshots
+        if: github.event_name == 'workflow_dispatch' && inputs.proof
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof
+          path: shots/proof-*.png
+          if-no-files-found: warn

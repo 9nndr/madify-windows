@@ -51,6 +51,9 @@ fn main() {
     for a in std::env::args().skip(1) {
         if a == "--private" {
             private = true;
+        } else if a == "--check-update" {
+            // The About button's own path, started from the command line so that the updater can be tested end to end.
+            url = Some("madify://update".into());
         } else if let Some(p) = a.strip_prefix("--profile=") {
             if !p.is_empty() {
                 profile = Some(p.to_string());
