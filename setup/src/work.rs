@@ -84,8 +84,13 @@ fn migrate() {
         let _ = std::fs::remove_file(dir.join("Uninstall.exe"));
         let _ = std::fs::remove_dir(&dir); // only when nothing else is in it
     }
-    for at in old_links() {
-        let _ = std::fs::remove_file(at);
+    // A shortcut he already has moves to the new name instead of disappearing.
+    for (i, at) in old_links().iter().enumerate() {
+        if at.exists() {
+            let new = links()[i].clone();
+            let _ = link(&new, &home().join("BW-A.exe"));
+            let _ = std::fs::remove_file(at);
+        }
     }
     unsafe {
         let _ = RegDeleteTreeW(HKEY_CURRENT_USER, OLD_KEY);
