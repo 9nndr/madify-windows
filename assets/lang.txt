@@ -565,3 +565,4 @@ Mengunduh {} berkas|Downloading {} files|Descargando {} archivos|正在下载 {}
 Layar terbagi|Split screen|Pantalla dividida|分屏|شاشة مقسومة|Chia đôi màn hình
 Layar terbagi ditutup|Split screen closed|Pantalla dividida cerrada|分屏已关闭|تم إغلاق الشاشة المقسومة|Đã đóng chia đôi màn hình
 Buka satu tab lagi untuk layar terbagi.|Open one more tab to use split screen.|Abre otra pestaña para usar la pantalla dividida.|再打开一个标签页即可分屏。|افتح تبويبًا آخر لاستخدام الشاشة المقسومة.|Mở thêm một thẻ để chia đôi màn hình.
+{} lainnya, pakai saringan di atas|{} more, use the filters above|{} más, usa los filtros de arriba|还有 {} 项，请用上面的筛选|{} أخرى، استخدم عوامل التصفية بالأعلى|còn {} nữa, dùng bộ lọc ở trên

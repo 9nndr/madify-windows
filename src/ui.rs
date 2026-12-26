@@ -2386,30 +2386,40 @@ impl App {
                     v.push(chip(tr("Video").into(), nv, 2));
                     v.push(chip(tr("Suara").into(), na, 3));
                     v.push(sep());
+                    // The action sits above the list, so a page with many pictures cannot push it out of reach.
+                    let total = match k {
+                        1 => ni,
+                        2 => nv,
+                        3 => na,
+                        _ => all,
+                    };
+                    if total == 0 {
+                        v.push(Item { look: Look::Row, glyph: "", text: tr("Tidak ada media di halaman ini").into(), key: "", on: false, ev: None });
+                    } else {
+                        v.push(row("\u{E896}", lang::trf("Unduh semua ({})", &[&total]), "", Some(Ev::MediaAll(k))));
+                    }
+                    v.push(sep());
                     let mut shown = 0;
                     if k == 0 || k == 1 {
-                        for (t, u) in self.hub_imgs.iter() {
+                        for (t, u) in self.hub_imgs.iter().take(12) {
                             shown += 1;
                             v.push(row("\u{EB9F}", if t.is_empty() { u.clone() } else { t.clone() }, "", Some(Ev::ImgSave(t.clone(), u.clone()))));
                         }
                     }
                     if k == 0 || k == 2 {
-                        for m in media.iter().filter(|m| m.kind != crate::media::Kind::Audio) {
+                        for m in media.iter().filter(|m| m.kind != crate::media::Kind::Audio).take(12) {
                             shown += 1;
                             v.push(row("\u{E768}", m.display_label(), m.badge(), Some(Ev::MediaDl(m.clone()))));
                         }
                     }
                     if k == 0 || k == 3 {
-                        for m in media.iter().filter(|m| m.kind == crate::media::Kind::Audio) {
+                        for m in media.iter().filter(|m| m.kind == crate::media::Kind::Audio).take(12) {
                             shown += 1;
                             v.push(row("\u{E8D6}", m.display_label(), m.badge(), Some(Ev::MediaDl(m.clone()))));
                         }
                     }
-                    if shown == 0 {
-                        v.push(Item { look: Look::Row, glyph: "", text: tr("Tidak ada media di halaman ini").into(), key: "", on: false, ev: None });
-                    } else {
-                        v.push(sep());
-                        v.push(row("\u{E896}", lang::trf("Unduh semua ({})", &[&shown]), "", Some(Ev::MediaAll(k))));
+                    if shown > 12 {
+                        v.push(Item { look: Look::Row, glyph: "", text: lang::trf("{} lainnya, pakai saringan di atas", &[&(shown - 12).to_string()]), key: "", on: false, ev: None });
                     }
                     v.push(sep());
                     v.push(cmd("\u{E896}", "Buka daftar unduhan", "Ctrl+J", Cmd::Downloads));
