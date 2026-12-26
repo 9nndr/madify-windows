@@ -234,6 +234,13 @@ jobs:
           $cur = "v" + (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           $prev = (gh release list --limit 10 --json tagName --jq '.[].tagName') | Where-Object { $_ -ne $cur } | Select-Object -First 1
           "PROOF: building $cur, installing $prev"
+          # The installer refuses to put an older version over a newer one, so the newer one goes first.
+          $un = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Uninstall.exe'
+          if (Test-Path $un) {
+            Start-Process -FilePath $un -ArgumentList '--uninstall','--silent' -Wait
+            Start-Sleep -Seconds 5
+            "PROOF: removed the newer install, registry now $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify' -ErrorAction SilentlyContinue).DisplayVersion)"
+          }
           $old = "$env:TEMP\madify-old-setup.exe"
           Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/Madify-Setup.exe" -OutFile $old
           Start-Process -FilePath $old -ArgumentList '--silent' -Wait
