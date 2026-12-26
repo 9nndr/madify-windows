@@ -544,3 +544,12 @@ Jalankan|Run|Ejecutar|运行|تشغيل|Chạy
 سجل الكونسول|Console log|Registro de consola|控制台日志|سجل الكونسول|Nhật ký console
 ألوان الصفحة|Page colours|Colores de la página|页面颜色|ألوان الصفحة|Màu trang
 لا يوجد شيء لعرضه|Nothing to show|No hay nada que mostrar|没有可显示的内容|لا يوجد شيء لعرضه|Không có gì để hiển thị
+لا توجد صور في هذه الصفحة|No images on this page|No hay imágenes en esta página|此页面没有图片|لا توجد صور في هذه الصفحة|Trang này không có ảnh
+حفظ الصور بالحجم الكامل|Open full-size images|Abrir imágenes a tamaño completo|打开原图|حفظ الصور بالحجم الكامل|Mở ảnh cỡ đầy đủ
+خط القراءة|Reading font|Fuente de lectura|阅读字体|خط القراءة|Phông chữ đọc
+الخط الافتراضي|Default font|Fuente predeterminada|默认字体|الخط الافتراضي|Phông mặc định
+خط مريح للقراءة|A comfortable serif|Una serif cómoda|舒适衬线体|خط مريح للقراءة|Serif dễ đọc
+خط بسيط|A plain sans|Una sans sencilla|简洁无衬线|خط بسيط|Sans đơn giản
+خط كبير|Large text|Texto grande|大号文字|خط كبير|Chữ lớn
+Font bacaan diterapkan|Reading font applied|Fuente de lectura aplicada|已应用阅读字体|تم تطبيق خط القراءة|Đã áp dụng phông đọc
+{} gambar|{} images|{} imágenes|{} 张图片|{} صورة|{} ảnh

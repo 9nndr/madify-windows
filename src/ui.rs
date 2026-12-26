@@ -2089,11 +2089,30 @@ impl App {
                         item("\u{E943}", "Jalankan skrip", "", Some(Ev::Act(PRO_JS))),
                         item("\u{E9D9}", "سجل الكونسول", "", Some(Ev::Act(PRO_CONSOLE))),
                         item("\u{E790}", "ألوان الصفحة", "", Some(Ev::Act(PRO_COLOURS))),
+                        item("\u{EB9F}", "حفظ الصور بالحجم الكامل", "", Some(Ev::Act(PRO_IMGS))),
+                        item("\u{E8D2}", "خط القراءة", "", Some(Ev::Act(PRO_RFONT))),
                         sep(),
                         item("\u{E72C}", "Perbarui otomatis 30 detik", "", Some(Ev::Act(PRO_AUTO))),
                         item("\u{E71A}", "Hentikan perbarui otomatis", "", Some(Ev::Act(PRO_AUTOSTOP))),
                     ];
                     self.open_menu(v, 300, 12, None);
+                }
+                Modal::ReaderFont => {
+                    let v = vec![
+                        item("\u{E8D2}", "الخط الافتراضي", "", Some(Ev::SetFont(0))),
+                        item("\u{E8D2}", "خط مريح للقراءة", "", Some(Ev::SetFont(1))),
+                        item("\u{E8D2}", "خط بسيط", "", Some(Ev::SetFont(2))),
+                        item("\u{E8D2}", "خط كبير", "", Some(Ev::SetFont(3))),
+                    ];
+                    self.open_menu(v, 280, 16, None);
+                }
+                Modal::ProOpen(list) => {
+                    let n = list.len();
+                    let mut v = vec![Item { look: Look::Banner, glyph: "", text: lang::trf("{} gambar", &[&n]), key: "", on: false, ev: None }];
+                    for (t, u) in list {
+                        v.push(Item { look: Look::Row, glyph: "\u{EB9F}", text: if t.is_empty() { u.clone() } else { t }, key: "", on: false, ev: Some(Ev::GoUrl(u)) });
+                    }
+                    self.open_menu(v, 380, 17, None);
                 }
                 Modal::ProLinks(list) => {
                     let n = list.len();

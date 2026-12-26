@@ -277,6 +277,8 @@ pub enum Ev {
     Copy(String),
     /// Open this address in a new tab.
     GoUrl(String),
+    /// Pick a reading font: 0 default, 1 serif, 2 sans, 3 large.
+    SetFont(u8),
     /// A tool's JavaScript finished: tab, tool, result.
     Pro(u64, u8, String),
 }
@@ -298,6 +300,8 @@ pub enum Modal {
     ProMenu,
     /// Links found on the page: the text to show, and the address to copy.
     ProLinks(Vec<(String, String)>),
+    /// The same, but a row opens its address instead of copying it.
+    ProOpen(Vec<(String, String)>),
     TabMenu(u64, bool),
     GroupMenu(u64),
     ProfileMenu,
@@ -367,6 +371,8 @@ pub(crate) const PRO_JS: u8 = 19;
 pub(crate) const PRO_HUB: u8 = 20;
 pub(crate) const PRO_CONSOLE: u8 = 21;
 pub(crate) const PRO_COLOURS: u8 = 22;
+pub(crate) const PRO_IMGS: u8 = 23;
+pub(crate) const PRO_RFONT: u8 = 24;
 
 /// The address without the tracking parameters sites hang on it.
 fn clean_url(u: &str) -> String {
@@ -1449,6 +1455,10 @@ impl App {
             }
             return;
         }
+        if t == PRO_RFONT {
+            self.modals.push(Modal::ReaderFont);
+            return;
+        }
         if t == PRO_CALC {
             self.open_name(ui::CALC, "");
             return;
@@ -1479,6 +1489,7 @@ impl App {
             PRO_LINKS => v.pro(id, PRO_LINKS, "(function(){var o=[];var a=document.querySelectorAll('a[href]');for(var i=0;i<a.length&&o.length<200;i++){var u=a[i].href;if(!u||u.indexOf('http')!==0)continue;o.push([(a[i].textContent||'').replace(/\\s+/g,' ').trim().slice(0,70)||u,u]);}return JSON.stringify(o);})()"),
             PRO_SOURCE => v.pro(id, PRO_SOURCE, "document.documentElement.outerHTML"),
             PRO_CONSOLE => v.pro(id, PRO_CONSOLE, "JSON.stringify(window.__madifyLog||[])"),
+            PRO_IMGS => v.pro(id, PRO_IMGS, "(function(){var o=[],a=document.images;for(var i=0;i<a.length&&o.length<60;i++){var u=a[i].currentSrc||a[i].src;if(u&&u.indexOf('http')===0)o.push([((a[i].alt||u.split('/').pop()||'').slice(0,60)),u]);}return JSON.stringify(o);})()"),
             PRO_COLOURS => v.pro(id, PRO_COLOURS, "(function(){var m={},a=document.querySelectorAll('*');for(var i=0;i<a.length&&i<4000;i++){var s=getComputedStyle(a[i]);[s.backgroundColor,s.color].forEach(function(c){if(c&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'){m[c]=(m[c]||0)+1;}});}var k=Object.keys(m).sort(function(x,y){return m[y]-m[x]}).slice(0,16);return JSON.stringify(k);})()"),
             _ => {}
         }
@@ -1507,6 +1518,14 @@ impl App {
                     return;
                 }
                 self.modals.push(Modal::ProLinks(list));
+            }
+            PRO_IMGS => {
+                let list: Vec<(String, String)> = serde_json::from_str(&text).unwrap_or_default();
+                if list.is_empty() {
+                    self.modals.push(Modal::Msg(tr("لا توجد صور في هذه الصفحة").into()));
+                    return;
+                }
+                self.modals.push(Modal::ProOpen(list));
             }
             PRO_CONSOLE | PRO_COLOURS => {
                 let list: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
@@ -1867,6 +1886,18 @@ impl App {
             Ev::ProMenu => self.modals.push(Modal::ProMenu),
             Ev::Act(t) => self.pro_tool(t),
             Ev::GoUrl(u) => self.open_new(&u),
+            Ev::SetFont(n) => {
+                let fam = match n { 1 => "Georgia, 'Times New Roman', serif", 2 => "'Segoe UI', Arial, sans-serif", 3 => "'Segoe UI', Arial, sans-serif", _ => "" };
+                let size = if n == 3 { "font-size:120%;" } else { "" };
+                let js = format!("document.body.style.fontFamily={:?};{}", fam, size);
+                let i = self.active;
+                if let Some(t) = self.tabs.get(i) {
+                    if let Some(v) = t.view.as_ref() {
+                        v.pro(t.id, 0, &js);
+                    }
+                }
+                self.modals.push(Modal::Msg(tr("Font bacaan diterapkan").into()));
+            }
             Ev::Copy(t) => {
                 crate::set_clip(self.hwnd, &t);
                 self.modals.push(Modal::Msg(tr("Tersalin").into()));
