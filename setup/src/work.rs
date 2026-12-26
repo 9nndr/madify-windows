@@ -152,7 +152,7 @@ pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> R
     let q = |p: &Path| format!("\"{}\"", p.display());
     set(w!("DisplayName"), "Madify");
     set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"));
-    set(w!("Publisher"), "Madify");
+    set(w!("Publisher"), "ANIR");
     set(w!("DisplayIcon"), &q(&exe));
     set(w!("InstallLocation"), &dir.display().to_string());
     set(w!("UninstallString"), &format!("{} --uninstall", q(&un)));

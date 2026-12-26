@@ -251,16 +251,33 @@ jobs:
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
           $before = (Get-ItemProperty $key).DisplayVersion
           $app = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe'
-          # --check-update runs the About button's own path: read the version file, download, match the SHA-256, run the
-          # installer, come back up. No pixel is guessed, so the outcome can be read rather than squinted at.
-          $p = Start-Process -FilePath $app -ArgumentList '--check-update' -PassThru
-          Start-Sleep -Seconds 10
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
+          Start-Sleep -Seconds 14
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
-          Start-Sleep -Seconds 1
-          Shot 'proof-1-check'
-          "PROOF: the app was running as $((Get-Item $app).VersionInfo.ProductVersion), registry says $before"
+          Start-Sleep -Seconds 2
+          "PROOF: the installed copy is $((Get-Item $app).VersionInfo.ProductVersion), the registry says $before"
+          # About is the last sidebar entry; then its check row. The same row turns into the offer and takes the update.
+          # The coordinates were read off this runner's maximised window, and every step is photographed.
+          foreach ($pt in @(@(895, 590), @(93, 585))) {
+            $M::SetCursorPos($pt[0], $pt[1]); Start-Sleep -Milliseconds 400
+            $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Seconds 3
+          }
+          Shot 'proof-1-about'
+          "PROOF: pressed the check row in About"
+          Start-Sleep -Seconds 10
+          Shot 'proof-2-offer'
+          # The offer is also a card at the bottom of the window: press the row again and that card's button.
+          foreach ($pt in @(@(93, 585), @(903, 685))) {
+            $M::SetCursorPos($pt[0], $pt[1]); Start-Sleep -Milliseconds 400
+            $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Seconds 3
+          }
+          "PROOF: pressed the update"
+          Start-Sleep -Seconds 4
+          Shot 'proof-3-download'
           $after = $before
-          for ($i = 0; $i -lt 60; $i++) {
+          for ($i = 0; $i -lt 48; $i++) {
             Start-Sleep -Seconds 5
             $after = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DisplayVersion
             if ($after -and $after -ne $before) { break }
@@ -273,7 +290,7 @@ jobs:
             Start-Sleep -Seconds 5
           }
           Start-Sleep -Seconds 3
-          Shot 'proof-2-back-up'
+          Shot 'proof-4-back-up'
           if ($up) { "PROOF: came back up as pid $($up.Id) with window '$($up.MainWindowTitle)'" } else { "PROOF: the window did not come back" }
           "PROOF: file version = $((Get-Item $app).VersionInfo.ProductVersion)"
           if ($after -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
