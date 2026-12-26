@@ -2378,7 +2378,7 @@ impl App {
                     v.push(row("\u{E72C}", tr("Pindai halaman").into(), "", Some(Ev::MediaScan)));
                     v.push(sep());
                     let chip = |name: String, n: usize, i: u8| Item {
-                        look: Look::Row, glyph: "", text: format!("{name} ({n})"), key: String::new(), on: k == i, ev: Some(Ev::MediaFilter(i)),
+                        look: Look::Row, glyph: "", text: format!("{name} ({n})"), key: "", on: k == i, ev: Some(Ev::MediaFilter(i)),
                     };
                     v.push(chip(tr("Semua").into(), all, 0));
                     v.push(chip(tr("Gambar").into(), ni, 1));
@@ -2405,7 +2405,7 @@ impl App {
                         }
                     }
                     if shown == 0 {
-                        v.push(Item { look: Look::Row, glyph: "", text: tr("Tidak ada media di halaman ini").into(), key: String::new(), on: false, ev: None });
+                        v.push(Item { look: Look::Row, glyph: "", text: tr("Tidak ada media di halaman ini").into(), key: "", on: false, ev: None });
                     } else {
                         v.push(sep());
                         v.push(row("\u{E896}", lang::trf("Unduh semua ({})", &[&shown]), "", Some(Ev::MediaAll(k))));
