@@ -275,6 +275,8 @@ pub enum Ev {
     Act(u8),
     /// Put this text on the clipboard.
     Copy(String),
+    /// Open this address in a new tab.
+    GoUrl(String),
     /// A tool's JavaScript finished: tab, tool, result.
     Pro(u64, u8, String),
 }
@@ -357,6 +359,12 @@ pub(crate) const PRO_PASS: u8 = 11;
 pub(crate) const PRO_AUTO: u8 = 12;
 pub(crate) const PRO_AUTOSTOP: u8 = 13;
 pub(crate) const PRO_CALC: u8 = 14;
+pub(crate) const PRO_SAVE_READ: u8 = 15;
+pub(crate) const PRO_READS: u8 = 16;
+pub(crate) const PRO_NOTE: u8 = 17;
+pub(crate) const PRO_NOTES: u8 = 18;
+pub(crate) const PRO_JS: u8 = 19;
+pub(crate) const PRO_HUB: u8 = 20;
 
 /// The address without the tracking parameters sites hang on it.
 fn clean_url(u: &str) -> String {
@@ -1388,6 +1396,57 @@ impl App {
             self.pro_password();
             return;
         }
+        if t == PRO_SAVE_READ {
+            let title = self.tabs[i].title.clone();
+            let line = format!("{}\t{}", url, if title.is_empty() { url.clone() } else { title });
+            self.set.reads.retain(|r| r.split('\t').next() != Some(url.as_str()));
+            self.set.reads.insert(0, line);
+            self.set.reads.truncate(300);
+            self.save_settings();
+            self.modals.push(Modal::Msg(tr("Tersimpan untuk dibaca nanti").into()));
+            return;
+        }
+        if t == PRO_READS {
+            let list: Vec<(String, String)> = self.set.reads.iter().filter_map(|r| {
+                let (u, t) = r.split_once('\t')?;
+                Some((t.to_string(), u.to_string()))
+            }).collect();
+            if list.is_empty() {
+                self.modals.push(Modal::Msg(tr("Daftar baca masih kosong").into()));
+            } else {
+                self.modals.push(Modal::ProLinks(list));
+            }
+            return;
+        }
+        if t == PRO_NOTE {
+            self.open_name(ui::NOTE_NEW, "");
+            return;
+        }
+        if t == PRO_NOTES {
+            if self.set.notes.is_empty() {
+                self.modals.push(Modal::Msg(tr("لا توجد ملاحظات بعد").into()));
+            } else {
+                let list: Vec<(String, String)> = self.set.notes.iter().map(|n| (n.clone(), n.clone())).collect();
+                self.modals.push(Modal::ProLinks(list));
+            }
+            return;
+        }
+        if t == PRO_JS {
+            self.open_name(ui::JS_RUN, "");
+            return;
+        }
+        if t == PRO_HUB {
+            let items: Vec<(String, String)> = self.tabs[i].media.iter().map(|m| {
+                let q = if m.quality.is_empty() { String::new() } else { format!(" · {}", m.quality) };
+                (format!("{}{}", if m.title.is_empty() { m.url.clone() } else { m.title.clone() }, q), m.url.clone())
+            }).collect();
+            if items.is_empty() {
+                self.modals.push(Modal::Msg(tr("Tidak ada media di halaman ini").into()));
+            } else {
+                self.modals.push(Modal::ProLinks(items));
+            }
+            return;
+        }
         if t == PRO_CALC {
             self.open_name(ui::CALC, "");
             return;
@@ -1794,6 +1853,7 @@ impl App {
             Ev::EnvReady(Err(e)) => self.env_failed(&e),
             Ev::ProMenu => self.modals.push(Modal::ProMenu),
             Ev::Act(t) => self.pro_tool(t),
+            Ev::GoUrl(u) => self.open_new(&u),
             Ev::Copy(t) => {
                 crate::set_clip(self.hwnd, &t);
                 self.modals.push(Modal::Msg(tr("Tersalin").into()));

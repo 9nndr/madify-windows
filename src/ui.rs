@@ -8,6 +8,9 @@ pub(super) const FOLDER_NEW: u8 = 254;
 const AWAKE_NEW: u8 = 252;
 /// The calculator popup.
 pub(super) const CALC: u8 = 250;
+/// The new-note popup, and the popup that runs a snippet.
+pub(super) const NOTE_NEW: u8 = 249;
+pub(super) const JS_RUN: u8 = 248;
 /// The most sites allowed on the list that is never put to sleep.
 pub(super) const AWAKE_MAX: usize = 100;
 pub(super) const FOLDER_NAME: u8 = 253;
@@ -2078,6 +2081,13 @@ impl App {
                         item("\u{E8D7}", "Buat kata sandi", "", Some(Ev::Act(PRO_PASS))),
                         item("\u{E8EF}", "Kalkulator", "", Some(Ev::Act(PRO_CALC))),
                         sep(),
+                        item("\u{E8C8}", "Simpan untuk dibaca", "", Some(Ev::Act(PRO_SAVE_READ))),
+                        item("\u{E736}", "Daftar baca", "", Some(Ev::Act(PRO_READS))),
+                        item("\u{E70B}", "Catatan baru", "", Some(Ev::Act(PRO_NOTE))),
+                        item("\u{E8A5}", "Catatan saya", "", Some(Ev::Act(PRO_NOTES))),
+                        item("\u{E756}", "Pusat media", "", Some(Ev::Act(PRO_HUB))),
+                        item("\u{E943}", "Jalankan skrip", "", Some(Ev::Act(PRO_JS))),
+                        sep(),
                         item("\u{E72C}", "Perbarui otomatis 30 detik", "", Some(Ev::Act(PRO_AUTO))),
                         item("\u{E71A}", "Hentikan perbarui otomatis", "", Some(Ev::Act(PRO_AUTOSTOP))),
                     ];
@@ -2763,6 +2773,32 @@ impl App {
                     if !clean.is_empty() && clean != "default" {
                         self.switch_profile(&clean);
                     }
+                } else if g == NOTE_NEW {
+                    let n: String = name.trim().chars().take(500).collect();
+                    if !n.is_empty() {
+                        self.set.notes.insert(0, n);
+                        self.set.notes.truncate(300);
+                        self.save_settings();
+                        self.modals.push(Modal::Msg(tr("Catatan disimpan").into()));
+                    }
+                } else if g == JS_RUN {
+                    let js = name.trim().to_string();
+                    let ran = if js.is_empty() {
+                        false
+                    } else if let Some(t) = self.tabs.get(self.active) {
+                        match t.view.as_ref() {
+                            Some(v) => {
+                                v.pro(t.id, 0, &js);
+                                true
+                            }
+                            None => false,
+                        }
+                    } else {
+                        false
+                    };
+                    if ran {
+                        self.modals.push(Modal::Msg(tr("Skrip dijalankan").into()));
+                    }
                 } else if g == CALC {
                     self.calc(&name);
                 } else if g == AWAKE_NEW {
@@ -2958,6 +2994,8 @@ impl App {
                 let (head, label, ok) = match *group {
                     PROFILE_NEW => (tr("Profil baru"), tr("Nama profil"), tr("Buat")),
                     CALC => (tr("Kalkulator"), tr("Contoh: (12+8)*3"), tr("Hitung")),
+                    NOTE_NEW => (tr("Catatan baru"), tr("اكتب ملاحظتك هنا"), tr("حفظ")),
+                    JS_RUN => (tr("Jalankan skrip"), tr("JavaScript di halaman ini"), tr("Jalankan")),
                     AWAKE_NEW => (tr("Situs yang tidak ditidurkan"), tr("Alamat situs, misalnya spotify.com"), tr("Tambah")),
                     MARK_NAME => (tr("Ganti nama bookmark"), tr("Nama"), tr("Simpan")),
                     FOLDER_NEW => (tr("Folder baru"), tr("Nama folder"), tr("Buat")),

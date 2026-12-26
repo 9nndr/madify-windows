@@ -525,3 +525,19 @@ Hasil: {}|Result: {}|Resultado: {}|结果：{}|الناتج: {}|Kết quả: {}
 Tidak bisa dihitung|That cannot be calculated|Eso no se puede calcular|无法计算|لا يمكن حساب هذا|Không tính được
 Contoh: (12+8)*3|Example: (12+8)*3|Ejemplo: (12+8)*3|例如：(12+8)*3|مثال: (12+8)*3|Ví dụ: (12+8)*3
 Hitung|Calculate|Calcular|计算|احسب|Tính
+Tersimpan untuk dibaca nanti|Saved to read later|Guardado para leer luego|已保存待读|تم الحفظ للقراءة لاحقًا|Đã lưu để đọc sau
+Daftar baca masih kosong|Your reading list is empty|Tu lista de lectura está vacía|阅读列表是空的|قائمة القراءة فارغة|Danh sách đọc đang trống
+لا توجد ملاحظات بعد|No notes yet|Aún no hay notas|还没有笔记|لا توجد ملاحظات بعد|Chưa có ghi chú
+Tidak ada media di halaman ini|No media on this page|No hay medios en esta página|此页面没有媒体|لا توجد وسائط في هذه الصفحة|Không có media trên trang này
+Simpan untuk dibaca|Save to read|Guardar para leer|保存待读|حفظ للقراءة|Lưu để đọc
+Daftar baca|Reading list|Lista de lectura|阅读列表|قائمة القراءة|Danh sách đọc
+Catatan baru|New note|Nota nueva|新笔记|ملاحظة جديدة|Ghi chú mới
+Catatan saya|My notes|Mis notas|我的笔记|ملاحظاتي|Ghi chú của tôi
+Pusat media|Media hub|Centro de medios|媒体中心|مركز الوسائط|Trung tâm media
+Jalankan skrip|Run a script|Ejecutar un script|运行脚本|تشغيل سكربت|Chạy script
+Catatan disimpan|Note saved|Nota guardada|笔记已保存|تم حفظ الملاحظة|Đã lưu ghi chú
+Skrip dijalankan|Script run|Script ejecutado|脚本已运行|تم تشغيل السكربت|Đã chạy script
+اكتب ملاحظتك هنا|Write your note here|Escribe tu nota aquí|在这里写笔记|اكتب ملاحظتك هنا|Viết ghi chú ở đây
+حفظ|Save|Guardar|保存|حفظ|Lưu
+JavaScript di halaman ini|JavaScript on this page|JavaScript en esta página|此页面的 JavaScript|JavaScript في هذه الصفحة|JavaScript trên trang này
+Jalankan|Run|Ejecutar|运行|تشغيل|Chạy

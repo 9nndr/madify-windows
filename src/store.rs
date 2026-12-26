@@ -56,6 +56,10 @@ pub struct Settings {
     pub home: u32,
     /// Sites whose tabs are never put to sleep, including their subdomains.
     pub awake: Vec<String>,
+    /// Pages kept to read later, as "address\ttitle".
+    pub reads: Vec<String>,
+    /// Short notes kept in the app.
+    pub notes: Vec<String>,
     /// Vertical tabs show only icons, and widen when the cursor touches them.
     pub side_slim: bool,
     /// Target language for translation; empty = same as the interface.
@@ -117,6 +121,8 @@ impl Default for Settings {
             tools: TOOLS_DEFAULT,
             home: HOME_DEFAULT,
             awake: Vec::new(),
+            reads: Vec::new(),
+            notes: Vec::new(),
             side_slim: false,
             tr_lang: String::new(),
             tr_quick: false,
