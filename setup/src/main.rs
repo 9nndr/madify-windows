@@ -26,6 +26,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::WM_MOUSELEAVE;
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
+use windows::Win32::UI::Shell::ShellExecuteW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const W: i32 = 820;
@@ -37,7 +38,7 @@ const SOFT: u32 = 0xd9cfe2;
 const LEVELS: usize = 9;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Hit { Close, Lang(usize), Opt(usize), Go, Cancel, Open }
+enum Hit { Close, Lang(usize), Opt(usize), Go, Cancel, Open, GetEngine }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode { Install, Update, Remove }
@@ -124,6 +125,14 @@ impl Setup {
         self.quit();
     }
 
+    /// The engine Madify needs is not on this computer: open Microsoft's download page and leave the installer
+    /// window open, so that the app can be opened from here once it is installed.
+    fn get_engine(&mut self) {
+        unsafe {
+            ShellExecuteW(None, w!("open"), w!("https://go.microsoft.com/fwlink/p/?LinkId=2124703"), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+        }
+    }
+
     fn quit(&self) {
         let _ = unsafe { PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) };
     }
@@ -167,6 +176,7 @@ impl Setup {
         match h {
             Hit::Close | Hit::Cancel if self.page != Page::Working => self.quit(),
             Hit::Open => self.open_app(),
+            Hit::GetEngine => self.get_engine(),
             Hit::Lang(i) => {
                 self.lang = i;
                 lang::set(i);
@@ -355,6 +365,11 @@ impl Setup {
                     self.pill(&c, rect(cx - s(110), s(440), s(220), s(48)), tr("Pasang sekarang"), Hit::Go, true);
                 }
                 (Page::Done, Mode::Remove) => self.pill(&c, rect(cx - s(100), s(420), s(200), s(48)), tr("Tutup"), Hit::Go, true),
+                (Page::Done, _) if !work::has_webview() => {
+                    // Without the runtime the app cannot show a page, so the main button gets it first.
+                    self.pill(&c, rect(cx - s(206), s(420), s(200), s(48)), tr("Unduh WebView2"), Hit::GetEngine, true);
+                    self.pill(&c, rect(cx + s(6), s(420), s(200), s(48)), tr("Buka Madify"), Hit::Go, false);
+                }
                 (Page::Done, _) => self.pill(&c, rect(cx - s(110), s(420), s(220), s(48)), tr("Buka Madify"), Hit::Go, true),
                 (Page::Failed(_), _) => self.pill(&c, rect(cx - s(100), s(420), s(200), s(48)), tr("Coba lagi"), Hit::Go, true),
                 _ => {}

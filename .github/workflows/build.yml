@@ -69,6 +69,7 @@ jobs:
             $h = $p.MainWindowHandle
             "SMOKE: window handle $h, title '$($p.MainWindowTitle)'"
             if ($h -ne [IntPtr]::Zero) {
+              Start-Sleep -Seconds 2
               "SMOKE: " + [Capture]::Window($h, "$PWD\shots")
             } else {
               "SMOKE: no main window handle"

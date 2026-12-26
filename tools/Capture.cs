@@ -15,7 +15,6 @@ public class Capture {
     public static string Window(IntPtr h, string dir) {
         ShowWindow(h, 5);
         SetForegroundWindow(h);
-        System.Threading.Thread.Sleep(2000);
         RECT r;
         GetWindowRect(h, out r);
         int w = r.Right - r.Left, ht = r.Bottom - r.Top;
