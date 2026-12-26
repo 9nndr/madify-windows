@@ -245,7 +245,7 @@ jobs:
           Press 28 64
           Start-Sleep -Seconds 2
           Shot 'tools-1-menu'
-          Press 150 200
+          Press 250 529
           Start-Sleep -Seconds 2
           Shot 'tools-2-tools'
           "TOOLS: captured"
