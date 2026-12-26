@@ -215,6 +215,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.proof
         continue-on-error: true
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
@@ -228,8 +230,12 @@ jobs:
             $bmp.Save("$PWD\shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
             $g.Dispose(); $bmp.Dispose()
           }
+          # The newest release that is not the one this run is building: the "old" install.
+          $cur = "v" + (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $prev = (gh release list --limit 10 --json tagName --jq '.[].tagName') | Where-Object { $_ -ne $cur } | Select-Object -First 1
+          "PROOF: building $cur, installing $prev"
           $old = "$env:TEMP\madify-old-setup.exe"
-          Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/v1.3.0/Madify-Setup.exe" -OutFile $old
+          Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/Madify-Setup.exe" -OutFile $old
           Start-Process -FilePath $old -ArgumentList '--silent' -Wait
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify'
           "PROOF: installed before = $((Get-ItemProperty $key).DisplayVersion)"
