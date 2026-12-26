@@ -121,6 +121,10 @@ enum Look {
     Tile,
     /// Zoom buttons; consecutive ones share a row and do not close the menu.
     Zoom,
+    /// The name of a group of rows, across the full width.
+    Head,
+    /// A tool in a two-column grid; consecutive ones share a row.
+    Cell,
 }
 
 pub struct Item {
@@ -2064,46 +2068,50 @@ impl App {
                     self.open_menu(v, 324, 1, Some(Hit::Menu));
                 }
                 Modal::ProMenu => {
+                    // Named groups, two tools to a row, the everyday ones first: a long undivided column is
+                    // impossible to find anything in, and taller than the screen on a small laptop.
+                    let head = |name: &str| Item { look: Look::Head, glyph: "", text: tr(name).into(), key: "", on: false, ev: None };
+                    let cell = |glyph, text: &str, ev| Item { look: Look::Cell, glyph, text: tr(text).into(), key: "", on: false, ev };
                     let v = vec![
-                        item("\u{E8AB}", "Salin URL bersih", "", Some(Ev::Act(PRO_CLEAN))),
-                        Item { on: self.split.is_some(), ..item("\u{E737}", "Layar terbagi", "", Some(Ev::Split)) },
-                        item("\u{E890}", "Mode fokus", "", Some(Ev::Act(PRO_FOCUS))),
-                        sep(),
-                        item("\u{E70E}", "Gulir pelan", "", Some(Ev::Act(PRO_SLOW))),
-                        item("\u{E70D}", "Gulir cepat", "", Some(Ev::Act(PRO_FAST))),
-                        item("\u{E769}", "Hentikan gulir", "", Some(Ev::Act(PRO_STOP))),
-                        item("\u{E74A}", "Ke atas", "", Some(Ev::Act(PRO_TOP))),
-                        item("\u{E74B}", "Ke bawah", "", Some(Ev::Act(PRO_BOTTOM))),
-                        sep(),
-                        item("\u{E9D9}", "Statistik halaman", "", Some(Ev::Act(PRO_STATS))),
-                        item("\u{E71B}", "Ambil tautan", "", Some(Ev::Act(PRO_LINKS))),
-                        item("\u{E943}", "Sumber halaman", "", Some(Ev::Act(PRO_SOURCE))),
-                        sep(),
-                        item("\u{E8D7}", "Buat kata sandi", "", Some(Ev::Act(PRO_PASS))),
-                        item("\u{E8EF}", "Kalkulator", "", Some(Ev::Act(PRO_CALC))),
-                        sep(),
-                        item("\u{E8C8}", "Simpan untuk dibaca", "", Some(Ev::Act(PRO_SAVE_READ))),
-                        item("\u{E736}", "Daftar baca", "", Some(Ev::Act(PRO_READS))),
-                        item("\u{E70B}", "Catatan baru", "", Some(Ev::Act(PRO_NOTE))),
-                        item("\u{E8A5}", "Catatan saya", "", Some(Ev::Act(PRO_NOTES))),
-                        item("\u{E756}", "Pusat media", "", Some(Ev::Act(PRO_HUB))),
-                        item("\u{E943}", "Jalankan skrip", "", Some(Ev::Act(PRO_JS))),
-                        item("\u{E9D9}", "سجل الكونسول", "", Some(Ev::Act(PRO_CONSOLE))),
-                        item("\u{E790}", "ألوان الصفحة", "", Some(Ev::Act(PRO_COLOURS))),
-                        item("\u{EB9F}", "حفظ الصور بالحجم الكامل", "", Some(Ev::Act(PRO_IMGS))),
-                        item("\u{E8D2}", "خط القراءة", "", Some(Ev::Act(PRO_RFONT))),
-                        sep(),
-                        item("\u{E72C}", "Perbarui otomatis 30 detik", "", Some(Ev::Act(PRO_AUTO))),
-                        item("\u{E71A}", "Hentikan perbarui otomatis", "", Some(Ev::Act(PRO_AUTOSTOP))),
+                        head("Dasar"),
+                        cell("\u{E8AB}", "Salin URL bersih", Some(Ev::Act(PRO_CLEAN))),
+                        Item { on: self.split.is_some(), ..cell("\u{E737}", "Layar terbagi", Some(Ev::Split)) },
+                        cell("\u{E890}", "Mode fokus", Some(Ev::Act(PRO_FOCUS))),
+                        head("Gulir"),
+                        cell("\u{E70E}", "Gulir pelan", Some(Ev::Act(PRO_SLOW))),
+                        cell("\u{E70D}", "Gulir cepat", Some(Ev::Act(PRO_FAST))),
+                        cell("\u{E769}", "Hentikan gulir", Some(Ev::Act(PRO_STOP))),
+                        cell("\u{E74A}", "Ke atas", Some(Ev::Act(PRO_TOP))),
+                        cell("\u{E74B}", "Ke bawah", Some(Ev::Act(PRO_BOTTOM))),
+                        head("Halaman"),
+                        cell("\u{E9D9}", "Statistik halaman", Some(Ev::Act(PRO_STATS))),
+                        cell("\u{E71B}", "Ambil tautan", Some(Ev::Act(PRO_LINKS))),
+                        cell("\u{E943}", "Sumber halaman", Some(Ev::Act(PRO_SOURCE))),
+                        cell("\u{E790}", "Warna halaman", Some(Ev::Act(PRO_COLOURS))),
+                        cell("\u{E72C}", "Perbarui otomatis", Some(Ev::Act(PRO_AUTO))),
+                        cell("\u{E71A}", "Hentikan perbarui", Some(Ev::Act(PRO_AUTOSTOP))),
+                        head("Simpan dan baca"),
+                        cell("\u{E8C8}", "Simpan untuk dibaca", Some(Ev::Act(PRO_SAVE_READ))),
+                        cell("\u{E736}", "Daftar baca", Some(Ev::Act(PRO_READS))),
+                        cell("\u{E70B}", "Catatan baru", Some(Ev::Act(PRO_NOTE))),
+                        cell("\u{E8A5}", "Catatan saya", Some(Ev::Act(PRO_NOTES))),
+                        cell("\u{E8D2}", "Font bacaan", Some(Ev::Act(PRO_RFONT))),
+                        cell("\u{E8D7}", "Kata sandi", Some(Ev::Act(PRO_PASS))),
+                        head("Lanjutan"),
+                        cell("\u{E756}", "Pusat media", Some(Ev::Act(PRO_HUB))),
+                        cell("\u{EB9F}", "Simpan gambar", Some(Ev::Act(PRO_IMGS))),
+                        cell("\u{E943}", "Jalankan skrip", Some(Ev::Act(PRO_JS))),
+                        cell("\u{E9D9}", "Log konsol", Some(Ev::Act(PRO_CONSOLE))),
+                        cell("\u{E8EF}", "Kalkulator", Some(Ev::Act(PRO_CALC))),
                     ];
-                    self.open_menu(v, 300, 12, None);
+                    self.open_menu(v, 430, 12, None);
                 }
                 Modal::ReaderFont => {
                     let v = vec![
-                        item("\u{E8D2}", "الخط الافتراضي", "", Some(Ev::SetFont(0))),
-                        item("\u{E8D2}", "خط مريح للقراءة", "", Some(Ev::SetFont(1))),
-                        item("\u{E8D2}", "خط بسيط", "", Some(Ev::SetFont(2))),
-                        item("\u{E8D2}", "خط كبير", "", Some(Ev::SetFont(3))),
+                        item("\u{E8D2}", "Font biasa", "", Some(Ev::SetFont(0))),
+                        item("\u{E8D2}", "Font nyaman dibaca", "", Some(Ev::SetFont(1))),
+                        item("\u{E8D2}", "Font sederhana", "", Some(Ev::SetFont(2))),
+                        item("\u{E8D2}", "Font besar", "", Some(Ev::SetFont(3))),
                     ];
                     self.open_menu(v, 280, 16, None);
                 }
@@ -2563,9 +2571,20 @@ impl App {
                 }
                 // the word "Zoom" on the left, the buttons on the right
                 Look::Zoom => (rect(w - s(18) - (n - at) * s(54), y + s(7), s(52), s(30)), s(50)),
+                Look::Head => (rect(s(6), y, w - s(12), s(24)), s(24)),
+                // Two to a row, whatever the group holds, so a long list stays short.
+                Look::Cell => {
+                    let cw = (w - s(12) - s(6)) / 2;
+                    (rect(s(6) + (at % 2) * (cw + s(6)), y, cw, s(32)), s(38))
+                }
             };
             out.push(r);
-            if at == n - 1 || it.look == Look::Row {
+            let row_done = match it.look {
+                Look::Cell => at % 2 == 1,
+                Look::Tile | Look::Zoom => at == n - 1,
+                _ => true,
+            };
+            if row_done || at == n - 1 {
                 y += h;
             }
         }
@@ -3017,6 +3036,21 @@ impl App {
                             } else {
                                 c.text(&it.text, &r, &self.fonts.semi, fg, CENTER);
                             }
+                            continue;
+                        }
+                        Look::Head => {
+                            c.text(&it.text, &rect(r.left + s(12), r.top + s(4), r.right - r.left - s(24), s(18)), &self.fonts.small, k.dim, LEFT);
+                            continue;
+                        }
+                        Look::Cell => {
+                            if on && it.ev.is_some() {
+                                c.round(&r, s(10), op(k.hover));
+                            }
+                            let d = rect(r.left + s(4), r.top + s(4), s(24), s(24));
+                            c.round2(&d, s(8), op(ta), op(tb));
+                            c.text(it.glyph, &d, &self.fonts.icon, 0xffffff, CENTER);
+                            let fg = if it.on { self.ac() } else { k.text };
+                            c.text(&it.text, &rect(d.right + s(8), r.top, r.right - d.right - s(10), r.bottom - r.top), &self.fonts.semi, fg, LEFT);
                             continue;
                         }
                         Look::Row => {}

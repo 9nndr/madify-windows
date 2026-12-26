@@ -1003,6 +1003,8 @@ impl App {
                 self.pending = Some("media");
             } else if u.eq_ignore_ascii_case("madify://split") {
                 self.pending = Some("split");
+            } else if u.eq_ignore_ascii_case("madify://tools") {
+                self.pending = Some("tools");
             } else {
                 self.add_tab(&store::resolve(&u, self.set.engine), "");
                 self.active = self.tabs.len() - 1;
@@ -1708,6 +1710,12 @@ impl App {
         self.hide_suggest();
         self.scroll = 0;
         let low = url.to_ascii_lowercase();
+        if low == "madify://tools" {
+            self.typed = false;
+            self.hide_suggest();
+            self.modals.push(Modal::ProMenu);
+            return;
+        }
         if low == "madify://media" || low == "madify://split" {
             // Two tools that are actions, not pages: the media panel and split screen.
             self.typed = false;
@@ -2122,6 +2130,7 @@ impl App {
                         match self.pending.take() {
                             Some("media") => self.handle(Ev::Act(PRO_HUB)),
                             Some("split") => self.handle(Ev::Split),
+                            Some("tools") => self.modals.push(Modal::ProMenu),
                             _ => {}
                         }
                         // The media panel fills itself in when the page it is looking at finishes loading, so that

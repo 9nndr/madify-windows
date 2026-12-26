@@ -239,12 +239,13 @@ jobs:
           $sesi = '{"tabs":[{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9","title":"x"},{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9","title":"y"}],"active":0,"groups":[]}'
           Set-Content -Path (Join-Path $data 'sesi.json') -Value $sesi -Encoding utf8
           $app = (Resolve-Path dist\Madify.exe).Path
-          # Split screen, straight from the command line: two pages restored, then the split.
-          $p = Start-Process -FilePath $app -ArgumentList 'madify://split' -PassThru
+          # The tools menu, opened from the address bar so the picture is of the menu and nothing else.
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://tools' -PassThru
           Start-Sleep -Seconds 16
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
-          Shot 'tools-3-split'
+          Shot 'tools-2-tools'
+          "TOOLS: captured"
           Stop-Process -Id $p.Id -Force
           Start-Sleep -Seconds 3
           # The media panel through the menu, the way a person opens it, on a page that has already loaded.

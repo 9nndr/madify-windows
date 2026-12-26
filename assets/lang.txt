@@ -566,3 +566,19 @@ Layar terbagi|Split screen|Pantalla dividida|分屏|شاشة مقسومة|Chia �
 Layar terbagi ditutup|Split screen closed|Pantalla dividida cerrada|分屏已关闭|تم إغلاق الشاشة المقسومة|Đã đóng chia đôi màn hình
 Buka satu tab lagi untuk layar terbagi.|Open one more tab to use split screen.|Abre otra pestaña para usar la pantalla dividida.|再打开一个标签页即可分屏。|افتح تبويبًا آخر لاستخدام الشاشة المقسومة.|Mở thêm một thẻ để chia đôi màn hình.
 {} lainnya, pakai saringan di atas|{} more, use the filters above|{} más, usa los filtros de arriba|还有 {} 项，请用上面的筛选|{} أخرى، استخدم عوامل التصفية بالأعلى|còn {} nữa, dùng bộ lọc ở trên
+Dasar|Basics|Básicos|基础|الأساسية|Cơ bản
+Gulir|Scrolling|Desplazamiento|滚动|التمرير|Cuộn trang
+Halaman|Page|Página|页面|الصفحة|Trang
+Simpan dan baca|Save and read|Guardar y leer|保存与阅读|الحفظ والقراءة|Lưu và đọc
+Lanjutan|Advanced|Avanzado|高级|المتقدمة|Nâng cao
+Warna halaman|Page colours|Colores de la página|页面颜色|ألوان الصفحة|Màu trang
+Perbarui otomatis|Auto refresh|Actualizar solo|自动刷新|تحديث تلقائي|Tự làm mới
+Hentikan perbarui|Stop refreshing|Detener actualización|停止刷新|إيقاف التحديث|Dừng làm mới
+Kata sandi|Password|Contraseña|密码|كلمة المرور|Mật khẩu
+Simpan gambar|Save images|Guardar imágenes|保存图片|حفظ الصور|Lưu ảnh
+Log konsol|Console log|Registro de consola|控制台日志|سجل الكونسول|Nhật ký console
+Font bacaan|Reading font|Fuente de lectura|阅读字体|خط القراءة|Phông đọc
+Font biasa|Default font|Fuente normal|默认字体|الخط الافتراضي|Phông mặc định
+Font nyaman dibaca|Comfortable font|Fuente cómoda|舒适字体|خط مريح للقراءة|Phông dễ đọc
+Font sederhana|Plain font|Fuente simple|简洁字体|خط بسيط|Phông đơn giản
+Font besar|Large font|Fuente grande|大号字体|خط كبير|Phông lớn
