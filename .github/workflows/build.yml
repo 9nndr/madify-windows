@@ -247,11 +247,21 @@ jobs:
           Shot 'tools-3-split'
           Stop-Process -Id $p.Id -Force
           Start-Sleep -Seconds 3
-          # One tab this time: the panel opens on the page's load, and a second tab loading behind it would close it.
+          # The media panel through the menu, the way a person opens it, on a page that has already loaded.
           Set-Content -Path (Join-Path $data 'sesi.json') -Value '{"tabs":[{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9","title":"x"}],"active":0,"groups":[]}' -Encoding utf8
-          # The media panel, the same way.
-          $p = Start-Process -FilePath $app -ArgumentList 'madify://media' -PassThru
+          $p = Start-Process -FilePath $app -PassThru
           Start-Sleep -Seconds 16
+          try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
+          Start-Sleep -Seconds 2
+          Press 28 64
+          Start-Sleep -Seconds 2
+          Press 250 529
+          Start-Sleep -Seconds 2
+          Press 250 90
+          Start-Sleep -Milliseconds 800
+          Press 250 516
+          Start-Sleep -Seconds 2
+          Press 250 516
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
           Shot 'tools-4-hub'
