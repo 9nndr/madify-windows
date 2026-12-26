@@ -2619,6 +2619,7 @@ impl App {
                         Some(j) => {
                             self.split = Some(j);
                             self.ensure_view(j);
+                            let _ = std::fs::write(self.dir.join("split.txt"), format!("pressed: split={:?} active={} tabs={}", self.split, self.active, self.tabs.len()));
                         }
                         None => self.modals.push(Modal::Msg(tr("Buka satu tab lagi untuk layar terbagi.").into())),
                     }
@@ -3369,6 +3370,13 @@ impl App {
         }
         let flipped = split != self.split_shown;
         self.split_shown = split;
+        if flipped {
+            let _ = std::fs::write(self.dir.join("split.txt"), format!(
+                "layout: split={:?} active={} web=({},{}) aside=({},{}) shown={:?}",
+                split, active, web.left, web.right, aside.left, aside.right,
+                self.tabs.iter().map(|t| (t.shown, t.view.is_some())).collect::<Vec<_>>()
+            ));
+        }
         for (i, t) in self.tabs.iter_mut().enumerate() {
             let main = i == active && t.page == Page::Web && !min && !intro && t.err.is_none();
             let extra = split == Some(i) && !min && !intro && t.err.is_none();

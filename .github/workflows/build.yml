@@ -255,7 +255,8 @@ jobs:
           Press 250 45
           Start-Sleep -Seconds 3
           Shot 'tools-3-split'
-          "TOOLS: split pressed"
+          $f = Join-Path $data 'split.txt'
+          if (Test-Path $f) { "SPLIT: " + (Get-Content $f -Raw) } else { "SPLIT: nothing written" }
           # Media Hub, further down the same menu.
           Press 28 64
           Start-Sleep -Seconds 2
