@@ -11,6 +11,10 @@ on:
         description: "Publish a release with these files"
         type: boolean
         default: true
+      proof:
+        description: "Install the previous release and let it update itself"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -206,3 +210,49 @@ jobs:
           git add version.json
           git commit -m "version.json for $tag [skip ci]"
           git push
+
+      - name: Prove the updater, end to end
+        if: github.event_name == 'workflow_dispatch' && inputs.proof
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          $sig = '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);'
+          $M = Add-Type -MemberDefinition $sig -Name M2 -Namespace W -PassThru
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          $old = "$env:TEMP\madify-old-setup.exe"
+          Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/v1.3.0/Madify-Setup.exe" -OutFile $old
+          Start-Process -FilePath $old -ArgumentList '--silent' -Wait
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify'
+          "PROOF: installed before = $((Get-ItemProperty $key).DisplayVersion)"
+          $data = Join-Path $env:LOCALAPPDATA 'Madify'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe'
+          $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
+          Start-Sleep -Seconds 18
+          try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
+          Start-Sleep -Seconds 2
+          Shot 'proof-1-offer'
+          "PROOF: the app was running as $((Get-Item $app).VersionInfo.ProductVersion) with window '$($p.MainWindowTitle)'"
+          $M::SetCursorPos(88, 585)
+          Start-Sleep -Milliseconds 400
+          $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
+          $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+          "PROOF: pressed the update button"
+          Start-Sleep -Seconds 6
+          Shot 'proof-2-download'
+          Start-Sleep -Seconds 50
+          Shot 'proof-3-after'
+          $v = (Get-ItemProperty $key).DisplayVersion
+          "PROOF: installed after = $v"
+          "PROOF: file version = $((Get-Item $app).VersionInfo.ProductVersion)"
+          Get-Process Madify -ErrorAction SilentlyContinue | ForEach-Object { "PROOF: running pid $($_.Id) title '$($_.MainWindowTitle)'" }

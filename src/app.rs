@@ -302,6 +302,8 @@ pub enum Modal {
     ProLinks(Vec<(String, String)>),
     /// The same, but a row opens its address instead of copying it.
     ProOpen(Vec<(String, String)>),
+    /// Choose the font the page is drawn in.
+    ReaderFont,
     TabMenu(u64, bool),
     GroupMenu(u64),
     ProfileMenu,
