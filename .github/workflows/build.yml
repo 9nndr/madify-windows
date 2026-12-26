@@ -296,32 +296,36 @@ jobs:
           $cur = "v" + (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           $prev = (gh release list --limit 10 --json tagName --jq '.[].tagName') | Where-Object { $_ -ne $cur } | Select-Object -First 1
           "PROOF: building $cur, installing $prev"
-          # The installer refuses to put an older version over a newer one, so the newer one goes first.
-          $un = Join-Path $env:LOCALAPPDATA 'Programs\BW-A\Uninstall.exe'
-          if (Test-Path $un) {
-            Start-Process -FilePath $un -ArgumentList '--uninstall','--silent' -Wait
-            Start-Sleep -Seconds 5
-            "PROOF: removed the newer install, registry now $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A' -ErrorAction SilentlyContinue).DisplayVersion)"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A'
+          $oldkey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify'
+          $newapp = Join-Path $env:LOCALAPPDATA 'Programs\BW-A\BW-A.exe'
+          function Version($k) { (Get-ItemProperty $k -ErrorAction SilentlyContinue).DisplayVersion }
+          # Anything already here goes first, wherever the previous name put it.
+          foreach ($u in @("$env:LOCALAPPDATA\Programs\BW-A\Uninstall.exe", "$env:LOCALAPPDATA\Programs\Madify\Uninstall.exe")) {
+            if (Test-Path $u) {
+              Start-Process -FilePath $u -ArgumentList '--uninstall','--silent' -Wait
+              Start-Sleep -Seconds 5
+            }
           }
-          $old = "$env:TEMP\madify-old-setup.exe"
+          "PROOF: cleared, entries now '$((Version $key))' and '$((Version $oldkey))'"
+          $old = "$env:TEMP\bwa-old-setup.exe"
           # Releases before 1.4.1 carry the old file name; either one may be there.
           try { Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/BW-A-Setup.exe" -OutFile $old }
           catch { Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/Madify-Setup.exe" -OutFile $old }
           Start-Process -FilePath $old -ArgumentList '--silent' -Wait
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A'
-          "PROOF: installed before = $((Get-ItemProperty $key).DisplayVersion)"
+          $before = if (Version $key) { Version $key } else { Version $oldkey }
+          "PROOF: installed before = $before"
           $data = Join-Path $env:LOCALAPPDATA 'BW-A'
           New-Item -ItemType Directory -Force $data | Out-Null
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
-          $before = (Get-ItemProperty $key).DisplayVersion
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\BW-A\BW-A.exe'
+          $app = @($newapp, (Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          "PROOF: the installed copy is $app"
           $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
           Start-Sleep -Seconds 14
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
           "PROOF: the installed copy is $((Get-Item $app).VersionInfo.ProductVersion), the registry says $before"
           # About is the last sidebar entry; then its check row. The same row turns into the offer and takes the update.
-          # The coordinates were read off this runner's maximised window, and every step is photographed.
           foreach ($pt in @(@(895, 590), @(93, 585))) {
             $M::SetCursorPos($pt[0], $pt[1]); Start-Sleep -Milliseconds 400
             $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
@@ -332,7 +336,7 @@ jobs:
           Start-Sleep -Seconds 10
           Shot 'proof-2-offer'
           # The offer is also a card at the bottom of the window: press the row again and that card's button.
-          foreach ($pt in @(@(115, 154), @(93, 652))) {
+          foreach ($pt in @(@(93, 585), @(115, 154))) {
             $M::SetCursorPos($pt[0], $pt[1]); Start-Sleep -Milliseconds 400
             $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
             Start-Sleep -Seconds 3
@@ -343,21 +347,24 @@ jobs:
           $after = $before
           for ($i = 0; $i -lt 48; $i++) {
             Start-Sleep -Seconds 5
-            $after = (Get-ItemProperty $key -ErrorAction SilentlyContinue).DisplayVersion
+            $after = Version $key
             if ($after -and $after -ne $before) { break }
           }
-          "PROOF: installed after = $after"
+          "PROOF: installed after = $after, under the BW-A entry, old entry now '$((Version $oldkey))'"
+          "PROOF: the old folder is gone: $(-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Madify')))"
           $up = $null
           for ($i = 0; $i -lt 24; $i++) {
-            $up = Get-Process BW-A -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+            $up = Get-Process 'BW-A' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
             if ($up) { break }
             Start-Sleep -Seconds 5
           }
           Start-Sleep -Seconds 3
           Shot 'proof-4-back-up'
           if ($up) { "PROOF: came back up as pid $($up.Id) with window '$($up.MainWindowTitle)'" } else { "PROOF: the window did not come back" }
-          "PROOF: file version = $((Get-Item $app).VersionInfo.ProductVersion)"
-          if ($after -eq $cur.TrimStart('v') -or (Get-Item $app).VersionInfo.ProductVersion -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
+          if (Test-Path $newapp) { "PROOF: file version = $((Get-Item $newapp).VersionInfo.ProductVersion) at $newapp" } else { "PROOF: no $newapp" }
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'BW-A.lnk'
+          if (Test-Path $lnk) { "PROOF: desktop shortcut $lnk written $((Get-Item $lnk).LastWriteTime.ToString('s'))" } else { "PROOF: no desktop shortcut" }
+          if ($after -eq $cur.TrimStart('v')) { "PROOF: RESULT PASS - $prev updated itself to $after" } else { "PROOF: RESULT FAIL - still $after, wanted $($cur.TrimStart('v'))" }
 
       - name: Keep the tool screenshots
         if: github.event_name == 'workflow_dispatch'
