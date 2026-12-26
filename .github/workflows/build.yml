@@ -317,9 +317,11 @@ jobs:
           Start-Process -FilePath $old -ArgumentList '--silent' -Wait
           $before = if (Version $key) { Version $key } else { Version $oldkey }
           "PROOF: installed before = $before"
-          $data = Join-Path $env:LOCALAPPDATA 'BW-A'
-          New-Item -ItemType Directory -Force $data | Out-Null
-          Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
+          # Both names: the installed copy may still be the one from before the rename.
+          foreach ($d in @((Join-Path $env:LOCALAPPDATA 'BW-A'), (Join-Path $env:LOCALAPPDATA 'Madify'))) {
+            New-Item -ItemType Directory -Force $d | Out-Null
+            Set-Content -Path (Join-Path $d 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
+          }
           $app = @($newapp, (Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe')) | Where-Object { Test-Path $_ } | Select-Object -First 1
           "PROOF: the installed copy is $app"
           $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
