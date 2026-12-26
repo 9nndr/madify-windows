@@ -2119,6 +2119,12 @@ impl App {
                         if let Some(v) = self.tabs[i].view.as_ref().filter(|_| self.tabs[i].url.starts_with("http")) {
                             v.ask_readable(id);
                         }
+                        // A tool the command line asked for waits until there is a page to work on.
+                        match self.pending.take() {
+                            Some("media") => self.handle(Ev::Act(PRO_HUB)),
+                            Some("split") => self.handle(Ev::Split),
+                            _ => {}
+                        }
                     }
                 }
             }
@@ -2884,11 +2890,6 @@ impl App {
     /// Turn the animation timer on or off as needed.
     fn drive(&mut self) {
 
-        match self.pending.take() {
-            Some("media") => self.handle(Ev::Act(PRO_HUB)),
-            Some("split") => self.handle(Ev::Split),
-            _ => {}
-        }
         if self.auto_update && !self.auto_ran {
             self.auto_ran = true;
             self.check_now();
