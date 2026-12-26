@@ -265,6 +265,14 @@ pub enum Ev {
     MediaProbe(u64, crate::media::MediaItem, String),
     MediaMsg,
     MediaDl(crate::media::MediaItem),
+    /// The media panel's filter: 0 all, 1 images, 2 video, 3 audio.
+    MediaFilter(u8),
+    /// Look at the page again, for images and for video and audio.
+    MediaScan,
+    /// Download everything the current filter shows.
+    MediaAll(u8),
+    /// Save one image from the panel.
+    ImgSave(String, String),
     /// Start the download: cookies, and whether it may be listed on disk.
     MediaGo(crate::media::MediaItem, String, bool),
     /// The same, into a folder the user just chose.
@@ -325,7 +333,8 @@ pub enum Modal {
     RowMenu(usize),
     ExtMenu,
     TranslateMenu,
-    MediaMenu,
+    /// The media panel, with the filter it is showing.
+    MediaMenu(u8),
     /// Right-click menu of one extension icon on the toolbar.
     ExtOne(usize),
     AskExt(String, crate::crx::Info),
@@ -365,6 +374,37 @@ pub(crate) const PRO_PASS: u8 = 11;
 pub(crate) const PRO_AUTO: u8 = 12;
 pub(crate) const PRO_AUTOSTOP: u8 = 13;
 pub(crate) const PRO_CALC: u8 = 14;
+/// One image from the page, shaped like a media item so that it goes through the download list.
+fn image_item(title: &str, url: &str, referer: &str, origin: &str, ua: &str) -> crate::media::MediaItem {
+    let ext = url.split('?').next().unwrap_or(url).rsplit('.').next().unwrap_or("jpg").to_ascii_lowercase();
+    let ext = if ext.len() <= 4 && ext.chars().all(|c| c.is_ascii_alphanumeric()) { ext } else { "jpg".to_string() };
+    crate::media::MediaItem {
+        url: url.to_string(),
+        canonical: url.to_string(),
+        kind: crate::media::Kind::Video,
+        ext,
+        title: if title.is_empty() { url.rsplit('/').next().unwrap_or(url).to_string() } else { title.to_string() },
+        quality: String::new(),
+        size: 0,
+        duration: 0.0,
+        referer: referer.to_string(),
+        origin: origin.to_string(),
+        ua: ua.to_string(),
+        playing: false,
+        probed: true,
+        audio_url: None,
+    }
+}
+
+/// What the media panel is showing, in the order it shows it.
+pub(crate) enum HubPick {
+    Image(String, String),
+    Media(crate::media::MediaItem),
+}
+
+/// The script that lists the page's images for the panel.
+pub(crate) const HUB_IMGS: &str = "(function(){var o=[],a=document.images;for(var i=0;i<a.length&&o.length<80;i++){var u=a[i].currentSrc||a[i].src;if(!u||u.indexOf('http')!==0)continue;if(a[i].naturalWidth&&a[i].naturalWidth<64)continue;o.push([((a[i].alt||u.split('/').pop()||'').replace(/\\s+/g,' ').trim().slice(0,60)),u]);}return JSON.stringify(o);})()";
+
 /// The typeface reading mode draws in: 0 keeps the page's own, 1 serif, 2 sans, 3 large.
 fn read_font(n: u8) -> String {
     let fam = match n {
@@ -387,6 +427,8 @@ pub(crate) const PRO_CONSOLE: u8 = 21;
 pub(crate) const PRO_COLOURS: u8 = 22;
 pub(crate) const PRO_IMGS: u8 = 23;
 pub(crate) const PRO_RFONT: u8 = 24;
+/// The media panel's own answer: the page's images.
+pub(crate) const PRO_HUB_IMGS: u8 = 25;
 
 /// The address without the tracking parameters sites hang on it.
 fn clean_url(u: &str) -> String {
@@ -645,6 +687,8 @@ pub struct App {
     peek: bool,
     timers: (bool, bool),
     dls: Vec<dl::Dl>,
+    /// Images found on the page by the media panel's scan: (title, address).
+    hub_imgs: Vec<(String, String)>,
     intro: Option<intro::Intro>,
     account: Option<Account>,
     photo: Option<Rc<Image>>,
@@ -885,6 +929,7 @@ impl App {
             peek: false,
             timers: (false, false),
             dls: vec![],
+            hub_imgs: Vec::new(),
             intro: None,
             account: None,
             photo: None,
@@ -1470,14 +1515,17 @@ impl App {
             return;
         }
         if t == PRO_HUB {
-            let items: Vec<(String, String)> = self.tabs[i].media.iter().map(|m| {
-                let q = if m.quality.is_empty() { String::new() } else { format!(" · {}", m.quality) };
-                (format!("{}{}", if m.title.is_empty() { m.url.clone() } else { m.title.clone() }, q), m.url.clone())
-            }).collect();
-            if items.is_empty() {
-                self.modals.push(Modal::Msg(tr("Tidak ada media di halaman ini").into()));
-            } else {
-                self.modals.push(Modal::ProLinks(items));
+            // One panel for everything on the page: images by script, video and audio from the engine.
+            self.hub_imgs.clear();
+            self.modals.push(Modal::MediaMenu(0));
+            if let Some(v) = self.tabs[i].view.as_ref().filter(|_| self.tabs[i].page == Page::Web) {
+                v.pro(self.tabs[i].id, PRO_HUB_IMGS, HUB_IMGS);
+            }
+            if self.tabs[i].media.is_empty() && self.tabs[i].page == Page::Web && self.tabs[i].url.starts_with("http") {
+                self.tabs[i].media_wait = 1;
+                if let Some(v) = self.tabs[i].view.as_ref() {
+                    v.ask_media(self.tabs[i].id);
+                }
             }
             return;
         }
@@ -1515,7 +1563,7 @@ impl App {
             PRO_LINKS => v.pro(id, PRO_LINKS, "(function(){var o=[];var a=document.querySelectorAll('a[href]');for(var i=0;i<a.length&&o.length<200;i++){var u=a[i].href;if(!u||u.indexOf('http')!==0)continue;o.push([(a[i].textContent||'').replace(/\\s+/g,' ').trim().slice(0,70)||u,u]);}return JSON.stringify(o);})()"),
             PRO_SOURCE => v.pro(id, PRO_SOURCE, "document.documentElement.outerHTML"),
             PRO_CONSOLE => v.pro(id, PRO_CONSOLE, "JSON.stringify(window.__madifyLog||[])"),
-            PRO_IMGS => v.pro(id, PRO_IMGS, "(function(){var o=[],a=document.images;for(var i=0;i<a.length&&o.length<60;i++){var u=a[i].currentSrc||a[i].src;if(u&&u.indexOf('http')===0)o.push([((a[i].alt||u.split('/').pop()||'').slice(0,60)),u]);}return JSON.stringify(o);})()"),
+            PRO_IMGS => v.pro(id, PRO_HUB_IMGS, HUB_IMGS),
             PRO_COLOURS => v.pro(id, PRO_COLOURS, "(function(){var m={},a=document.querySelectorAll('*');for(var i=0;i<a.length&&i<4000;i++){var s=getComputedStyle(a[i]);[s.backgroundColor,s.color].forEach(function(c){if(c&&c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'){m[c]=(m[c]||0)+1;}});}var k=Object.keys(m).sort(function(x,y){return m[y]-m[x]}).slice(0,16);return JSON.stringify(k);})()"),
             _ => {}
         }
@@ -1545,13 +1593,13 @@ impl App {
                 }
                 self.modals.push(Modal::ProLinks(list));
             }
-            PRO_IMGS => {
-                let list: Vec<(String, String)> = serde_json::from_str(&text).unwrap_or_default();
-                if list.is_empty() {
+            PRO_HUB_IMGS => {
+                self.hub_imgs = serde_json::from_str(&text).unwrap_or_default();
+                // An open panel reads the list as it paints; only the empty images filter needs a word.
+                let images = matches!(self.modals.last(), Some(Modal::MediaMenu(1)));
+                if self.hub_imgs.is_empty() && images {
                     self.modals.push(Modal::Msg(tr("لا توجد صور في هذه الصفحة").into()));
-                    return;
                 }
-                self.modals.push(Modal::ProOpen(list));
             }
             PRO_CONSOLE | PRO_COLOURS => {
                 let list: Vec<String> = serde_json::from_str(&text).unwrap_or_default();
@@ -1728,12 +1776,32 @@ impl App {
     fn media_ready(&mut self, id: u64) {
         let t = &self.tabs[self.active];
         if t.id == id && t.media_wait == 0 && t.page == Page::Web {
-            self.modals.push(if t.media.is_empty() {
+            // The panel is already showing (the user pressed Scan Page): it reads the new list by itself.
+            if matches!(self.modals.last(), Some(Modal::MediaMenu(_))) {
+                return;
+            }
+            self.modals.push(if t.media.is_empty() && self.hub_imgs.is_empty() {
                 Modal::Msg(tr("Tidak ada media yang terdeteksi di halaman ini.").into())
             } else {
-                Modal::MediaMenu
+                Modal::MediaMenu(0)
             });
         }
+    }
+
+    /// Everything the media panel's filter shows, in the order the panel lists it.
+    fn hub_batch(&self, k: u8) -> Vec<HubPick> {
+        let media = self.tabs.get(self.active).map(|t| t.media.clone()).unwrap_or_default();
+        let mut out = Vec::new();
+        if k == 0 || k == 1 {
+            out.extend(self.hub_imgs.iter().map(|(t, u)| HubPick::Image(t.clone(), u.clone())));
+        }
+        if k == 0 || k == 2 {
+            out.extend(media.iter().filter(|m| m.kind != crate::media::Kind::Audio).cloned().map(HubPick::Media));
+        }
+        if k == 0 || k == 3 {
+            out.extend(media.iter().filter(|m| m.kind == crate::media::Kind::Audio).cloned().map(HubPick::Media));
+        }
+        out
     }
 
     fn quit(&mut self) {
@@ -2501,6 +2569,54 @@ impl App {
                     t.media.remove(at);
                     items.into_iter().for_each(|m| crate::media::merge_item(&mut t.media, m));
                     self.media_ready(id);
+                }
+            }
+            Ev::MediaFilter(k) => {
+                if let Some(m) = self.modals.last_mut() {
+                    if matches!(m, Modal::MediaMenu(_)) {
+                        *m = Modal::MediaMenu(k);
+                    }
+                }
+            }
+            Ev::MediaScan => {
+                let i = self.active;
+                if self.tabs[i].page == Page::Web {
+                    if let Some(v) = self.tabs[i].view.as_ref() {
+                        v.pro(self.tabs[i].id, PRO_HUB_IMGS, HUB_IMGS);
+                    }
+                    if self.tabs[i].url.starts_with("http") {
+                        self.tabs[i].media_wait = 1;
+                        if let Some(v) = self.tabs[i].view.as_ref() {
+                            v.ask_media(self.tabs[i].id);
+                        }
+                    }
+                }
+            }
+            Ev::ImgSave(title, url) => {
+                let (referer, ua, origin) = match self.tabs.get(self.active) {
+                    Some(t) => (t.url.clone(), String::new(), crate::store::host_of(&t.url).to_string()),
+                    None => (String::new(), String::new(), String::new()),
+                };
+                let item = image_item(&title, &url, &referer, &origin, &ua);
+                self.handle(Ev::MediaDl(item));
+            }
+            Ev::MediaAll(k) => {
+                let items = self.hub_batch(k);
+                let n = items.len();
+                for it in items {
+                    match it {
+                        HubPick::Image(t, u) => {
+                            let (referer, origin) = match self.tabs.get(self.active) {
+                                Some(tb) => (tb.url.clone(), crate::store::host_of(&tb.url).to_string()),
+                                None => (String::new(), String::new()),
+                            };
+                            self.handle(Ev::MediaDl(image_item(&t, &u, &referer, &origin, "")));
+                        }
+                        HubPick::Media(m) => self.handle(Ev::MediaDl(m)),
+                    }
+                }
+                if n > 0 {
+                    self.modals.push(Modal::Msg(lang::trf("Mengunduh {} berkas", &[&n.to_string()])));
                 }
             }
             Ev::MediaDl(item) => {

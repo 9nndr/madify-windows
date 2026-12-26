@@ -2364,18 +2364,56 @@ impl App {
                     }
                     self.open_menu(v, 300, 13, Some(Hit::Translate));
                 }
-                Modal::MediaMenu => {
+                Modal::MediaMenu(k) => {
                     let row = |glyph, text, key, ev| Item { look: Look::Row, glyph, text, key, on: false, ev };
-                    let mut v = vec![row("\u{E714}", tr("Media di halaman ini").into(), "", None), sep()];
-                    // As many as fit on a small screen; the best ones come first.
-                    for m in self.tabs[self.active].media.iter().take(14) {
-                        let glyph = if m.kind == crate::media::Kind::Audio { "\u{E8D6}" } else { "\u{E768}" };
-                        v.push(row(glyph, m.display_label(), m.badge(), Some(Ev::MediaDl(m.clone()))));
+                    let media = &self.tabs[self.active].media;
+                    let (ni, nv, na) = (
+                        self.hub_imgs.len(),
+                        media.iter().filter(|m| m.kind != crate::media::Kind::Audio).count(),
+                        media.iter().filter(|m| m.kind == crate::media::Kind::Audio).count(),
+                    );
+                    let all = ni + nv + na;
+                    let mut v = vec![Item { look: Look::Banner, glyph: "", text: lang::trf("{} media", &[&all]), key: "", on: false, ev: None }];
+                    // Scan Page: ask the page again, for images and for what is playing.
+                    v.push(row("\u{E72C}", tr("Pindai halaman").into(), "", Some(Ev::MediaScan)));
+                    v.push(sep());
+                    let chip = |name: String, n: usize, i: u8| Item {
+                        look: Look::Row, glyph: "", text: format!("{name} ({n})"), key: String::new(), on: k == i, ev: Some(Ev::MediaFilter(i)),
+                    };
+                    v.push(chip(tr("Semua").into(), all, 0));
+                    v.push(chip(tr("Gambar").into(), ni, 1));
+                    v.push(chip(tr("Video").into(), nv, 2));
+                    v.push(chip(tr("Suara").into(), na, 3));
+                    v.push(sep());
+                    let mut shown = 0;
+                    if k == 0 || k == 1 {
+                        for (t, u) in self.hub_imgs.iter() {
+                            shown += 1;
+                            v.push(row("\u{EB9F}", if t.is_empty() { u.clone() } else { t.clone() }, "", Some(Ev::ImgSave(t.clone(), u.clone()))));
+                        }
+                    }
+                    if k == 0 || k == 2 {
+                        for m in media.iter().filter(|m| m.kind != crate::media::Kind::Audio) {
+                            shown += 1;
+                            v.push(row("\u{E768}", m.display_label(), m.badge(), Some(Ev::MediaDl(m.clone()))));
+                        }
+                    }
+                    if k == 0 || k == 3 {
+                        for m in media.iter().filter(|m| m.kind == crate::media::Kind::Audio) {
+                            shown += 1;
+                            v.push(row("\u{E8D6}", m.display_label(), m.badge(), Some(Ev::MediaDl(m.clone()))));
+                        }
+                    }
+                    if shown == 0 {
+                        v.push(Item { look: Look::Row, glyph: "", text: tr("Tidak ada media di halaman ini").into(), key: String::new(), on: false, ev: None });
+                    } else {
+                        v.push(sep());
+                        v.push(row("\u{E896}", lang::trf("Unduh semua ({})", &[&shown]), "", Some(Ev::MediaAll(k))));
                     }
                     v.push(sep());
                     v.push(cmd("\u{E896}", "Buka daftar unduhan", "Ctrl+J", Cmd::Downloads));
                     let at = if self.has_media() { Hit::Media } else { Hit::Menu };
-                    self.open_menu(v, 380, 16, Some(at));
+                    self.open_menu(v, 400, 18, Some(at));
                 }
                 Modal::ExtOne(i) => {
                     if let Some((id, name, on, pinned)) = self.ext_at(i) {

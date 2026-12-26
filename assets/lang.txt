@@ -554,3 +554,11 @@ Jalankan|Run|Ejecutar|运行|تشغيل|Chạy
 Font bacaan diterapkan|Reading font applied|Fuente de lectura aplicada|已应用阅读字体|تم تطبيق خط القراءة|Đã áp dụng phông đọc
 {} gambar|{} images|{} imágenes|{} 张图片|{} صورة|{} ảnh
 Font bacaan berlaku di mode baca|The reading font applies in reading mode|La fuente de lectura se aplica en el modo de lectura|阅读字体仅在阅读模式中生效|خط القراءة يظهر في وضع القراءة فقط|Phông đọc chỉ áp dụng ở chế độ đọc
+{} media|{} media|{} elementos|{} 项媒体|{} وسائط|{} mục
+Pindai halaman|Scan page|Escanear página|扫描页面|فحص الصفحة|Quét trang
+Semua|All|Todo|全部|الكل|Tất cả
+Gambar|Images|Imágenes|图片|صور|Hình ảnh
+Video|Video|Vídeo|视频|فيديو|Video
+Suara|Audio|Audio|音频|صوت|Âm thanh
+Unduh semua ({})|Download all ({})|Descargar todo ({})|全部下载 ({})|تنزيل الكل ({})|Tải tất cả ({})
+Mengunduh {} berkas|Downloading {} files|Descargando {} archivos|正在下载 {} 个文件|جارٍ تنزيل {} ملف|Đang tải {} tệp
