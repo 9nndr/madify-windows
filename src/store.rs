@@ -631,7 +631,7 @@ mod tests {
         assert_eq!(resolve("192.168.1.1", 0), "http://192.168.1.1");
         assert_eq!(resolve("tokopedia.com/cari?q=a", 0), "https://tokopedia.com/cari?q=a");
         assert_eq!(resolve("C:\\a b\\x.html", 0), "file:///C:/a%20b/x.html");
-        assert_eq!(dotcom(" BW-A ").as_deref(), Some("https://www.madify.com"));
+        assert_eq!(dotcom(" BW-A ").as_deref(), Some("https://www.bw-a.com"));
         assert!(dotcom("dua kata").is_none() && dotcom("situs.id").is_none() && dotcom("").is_none());
         assert_eq!(search("situs.com & b", 0), "https://www.google.com/search?q=situs.com+%26+b");
         assert_eq!(resolve("harga beras", 0), "https://www.google.com/search?q=harga+beras");
