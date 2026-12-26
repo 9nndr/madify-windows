@@ -434,31 +434,52 @@ impl Canvas {
         }
     }
 
-    /// The Madify logo: a letter M made of two tongues of flame, drawn as a vector.
+    /// His logo: the letter A, cut in the app's flame colours, drawn as a vector.
     pub fn logo(&self, x: i32, y: i32, size: i32) {
-        const L: [f32; 38] = [
-            12., 96., 0., 66., 20., 48., 27., 16., 41., 32., 47., 50., 58., 63., 57., 73., 54., 80., 49., 87.,
-            42., 80., 37., 72., 34., 63., 27., 73., 26., 84., 31., 96., 25., 96., 18., 96., 12., 96.,
-        ];
-        const R: [f32; 38] = [
-            49., 87., 42., 60., 66., 38., 61., 3., 86., 22., 104., 60., 88., 96., 82., 96., 75., 96., 69., 96.,
-            74., 84., 74., 73., 68., 62., 63., 72., 57., 80., 49., 87., 49., 87., 49., 87., 49., 87.,
-        ];
+        // Two legs and a crossbar inside a 0..100 box, filled with one vertical gradient.
+        const LEFT: [f32; 8] = [58.4, 6.1, 23.4, 100.1, 6.6, 93.9, 41.6, -0.1];
+        const RIGHT: [f32; 8] = [41.6, -0.1, 76.6, 93.9, 93.4, 100.1, 58.4, 6.1];
         let x = self.at(&rect(x, y, size, size)).left;
         let k = size as f32 / 100.0;
-        for (pts, top, bottom, a, b) in [(L, 16.0, 96.0, 0xffff_7a2f, 0xffa3_125e), (R, 3.0, 96.0, 0xffff_d84a, 0xffff_4b2b)] {
-            let p: Vec<PointF> = pts.chunks(2).map(|c| PointF { X: x as f32 + c[0] * k, Y: y as f32 + c[1] * k }).collect();
-            let (p1, p2) = (PointF { X: 0.0, Y: y as f32 + top * k - 1.0 }, PointF { X: 0.0, Y: y as f32 + bottom * k + 1.0 });
-            unsafe {
-                let (mut path, mut brush) = (null_mut(), null_mut());
+        unsafe {
+            let (mut brush, mut path) = (null_mut(), null_mut());
+            let (p1, p2) = (PointF { X: 0.0, Y: y as f32 }, PointF { X: 0.0, Y: y as f32 + size as f32 });
+            GdipCreateLineBrush(&p1, &p2, 0xffff_d84a, 0xffa3_125e, WrapModeTileFlipXY, &mut brush);
+            for pts in [LEFT, RIGHT] {
+                let v: Vec<PointF> = pts.chunks(2).map(|c| PointF { X: x as f32 + c[0] * k, Y: y as f32 + c[1] * k }).collect();
                 GdipCreatePath(FillModeAlternate, &mut path);
-                GdipAddPathBeziers(path, p.as_ptr(), p.len() as i32);
+                for i in 0..v.len() {
+                    let (a, b) = (v[i], v[(i + 1) % v.len()]);
+                    GdipAddPathLine(path, a.X, a.Y, b.X, b.Y);
+                }
                 GdipClosePathFigure(path);
-                GdipCreateLineBrush(&p1, &p2, a, b, WrapModeTileFlipXY, &mut brush);
                 GdipFillPath(self.g, brush as _, path);
-                GdipDeleteBrush(brush as _);
                 GdipDeletePath(path);
             }
+            let bar = self.at(&rect(x + (30.0 * k) as i32, y + (58.0 * k) as i32, (40.0 * k) as i32, (14.0 * k) as i32));
+            GdipFillRectangleI(self.g, brush as _, bar.left, bar.top, bar.right - bar.left, bar.bottom - bar.top);
+            GdipDeleteBrush(brush as _);
+        }
+    }
+
+    /// A paper plane, for the contact row.
+    pub fn plane(&self, x: i32, y: i32, size: i32) {
+        const P: [f32; 10] = [0.0, 48.0, 100.0, 2.0, 100.0, 4.0, 62.0, 96.0, 44.0, 60.0];
+        let x = self.at(&rect(x, y, size, size)).left;
+        let k = size as f32 / 100.0;
+        let v: Vec<PointF> = P.chunks(2).map(|c| PointF { X: x as f32 + c[0] * k, Y: y as f32 + c[1] * k }).collect();
+        unsafe {
+            let (mut brush, mut path) = (null_mut(), null_mut());
+            GdipCreateSolidFill(0xffff_ffff, &mut brush);
+            GdipCreatePath(FillModeAlternate, &mut path);
+            for i in 0..v.len() {
+                let (a, b) = (v[i], v[(i + 1) % v.len()]);
+                GdipAddPathLine(path, a.X, a.Y, b.X, b.Y);
+            }
+            GdipClosePathFigure(path);
+            GdipFillPath(self.g, brush as _, path);
+            GdipDeletePath(path);
+            GdipDeleteBrush(brush as _);
         }
     }
 

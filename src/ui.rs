@@ -1408,15 +1408,27 @@ impl App {
             }
             7 => y = self.paint_dns(&c, x, y, w),
             _ => {
-                let card = rect(x, y, w, s(250));
+                let card = rect(x, y, w, s(238));
                 self.card(&c, &card, 0.0);
                 let cx = x + w / 2;
-                c.logo(cx - s(46), y + s(24), s(92));
-                c.text("Madify", &rect(x, y + s(126), w, s(40)), &self.fonts.head, k.text, CENTER);
-                c.text(&trf("Versi {}", &[&env!("CARGO_PKG_VERSION")]), &rect(x, y + s(166), w, s(24)), &self.fonts.bold, ac, CENTER);
+                c.logo(cx - s(38), y + s(16), s(76));
+                c.text("Madify", &rect(x, y + s(96), w, s(36)), &self.fonts.head, k.text, CENTER);
+                c.text("\u{13269}\u{1D468} \u{1D475} \u{1D470} \u{1D479}\u{1326A}", &rect(x, y + s(130), w, s(34)), &self.fonts.head, ac, CENTER);
+                c.text(&trf("Versi {}", &[&env!("CARGO_PKG_VERSION")]), &rect(x, y + s(170), w, s(22)), &self.fonts.bold, k.dim, CENTER);
                 let e = trf("Aplikasi ditulis dengan Rust  ·  Mesin web: WebView2 {}", &[&engine::version()]);
-                c.text(&e, &rect(x + s(16), y + s(196), w - s(32), s(24)), &self.fonts.ui, k.dim, CENTER);
+                c.text(&e, &rect(x + s(16), y + s(196), w - s(32), s(22)), &self.fonts.ui, k.dim, CENTER);
                 y = card.bottom + gap;
+                // Telegram: the word only. His handle is in the link, never on the screen.
+                let t = rect(x, y, w, s(58));
+                let hit = Hit::Set(BUTTON, 20);
+                let v = self.glow(hit);
+                self.card(&c, &t, v);
+                let cr = rect(t.left + s(16), t.top + s(13), s(32), s(32));
+                c.round(&cr, s(16), 0xff00_0000 | ac & 0xffffff);
+                c.plane(cr.left + s(8), cr.top + s(8), s(16));
+                c.text("Telegram", &rect(cr.right + s(14), t.top, t.right - cr.right - s(30), t.bottom - t.top), &self.fonts.bold, k.text, LEFT);
+                self.hits.push((t, hit));
+                y = t.bottom + gap;
                 if crate::store::package().is_none() {
                     self.toggle_row(&c, row(y), "Beri tahu versi baru", "Madify menanyakan rilis terbaru ke GitHub", 4);
                     y += rh;
@@ -1847,6 +1859,7 @@ impl App {
                 13 => self.open_name(AWAKE_NEW, ""),
                 14 => self.modals.push(Modal::DownloadDir),
                 10 => self.modals.push(Modal::ExportMarks),
+                20 => crate::shell::open_link("https://t.me/k9_9i"),
                 _ => self.handle(Ev::Douse),
             },
         }

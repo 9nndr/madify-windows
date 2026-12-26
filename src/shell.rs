@@ -54,6 +54,15 @@ fn register(exe: &Path) -> windows::core::Result<()> {
     Ok(())
 }
 
+/// Open a link in the user's browser.
+pub fn open_link(url: &str) {
+    let mut z: Vec<u16> = url.encode_utf16().collect();
+    z.push(0);
+    unsafe {
+        ShellExecuteW(None, w!("open"), PCWSTR(z.as_ptr()), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+    }
+}
+
 /// Windows only lets the user choose, so its settings page is opened.
 pub fn ask_default() -> windows::core::Result<()> {
     register(&std::env::current_exe()?)?;
