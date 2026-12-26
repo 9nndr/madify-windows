@@ -1,4 +1,4 @@
-//! Site logos for bookmarks that have never been opened in Madify. Fetched directly from the site itself, without a
+//! Site logos for bookmarks that have never been opened in BW-A. Fetched directly from the site itself, without a
 //! middleman service that could see the bookmarks.
 
 use crate::engine::stream_bytes;

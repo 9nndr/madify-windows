@@ -116,7 +116,7 @@ pub fn why_failed(code: i32) -> Option<(&'static str, &'static str)> {
         | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED
         | COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS
         | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED
-        | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID => Some(("Koneksi ke situs ini tidak aman", "Sertifikatnya bermasalah, jadi Madify tidak membukanya")),
+        | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID => Some(("Koneksi ke situs ini tidak aman", "Sertifikatnya bermasalah, jadi BW-A tidak membukanya")),
         COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE
         | COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET
         | COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED
@@ -655,12 +655,12 @@ impl View {
         Ok(())
     }
 
-    /// Madify introduces itself as Madify, not Edge: the Edg/ token is removed from the user agent and the brand
+    /// BW-A introduces itself as BW-A, not Edge: the Edg/ token is removed from the user agent and the brand
     /// list (Sec-CH-UA, navigator.userAgentData) is replaced.
     fn identity(&self) -> Res<()> {
         unsafe {
             let set: ICoreWebView2Settings2 = self.web.Settings()?.cast()?;
-            set.SetIsBuiltInErrorPageEnabled(false)?; // replaced by Madify's error page
+            set.SetIsBuiltInErrorPageEnabled(false)?; // replaced by BW-A's error page
             // WebView2's built-in password manager: offer to save credentials and fill them in. Its storage is
             // encrypted by the web engine (DPAPI) in the profile; private windows still store nothing. if-let
             // keeps this safe on old WebView2 runtimes.
@@ -675,13 +675,13 @@ impl View {
             let full = version();
             let full = full.split(' ').next().unwrap_or("").to_string();
             let major = full.split('.').next().unwrap_or("");
-            // "Google Chrome" is included so that sites (the Chrome Web Store among them) recognize Madify as an
-            // ordinary Chromium browser, not as Edge or an unknown browser; "Madify" stays as its real identity.
+            // "Google Chrome" is included so that sites (the Chrome Web Store among them) recognize BW-A as an
+            // ordinary Chromium browser, not as Edge or an unknown browser; "BW-A" stays as its real identity.
             let list = |engine: &str, own: &str, other: &str| {
                 serde_json::json!([
                     { "brand": "Chromium", "version": engine },
                     { "brand": "Google Chrome", "version": engine },
-                    { "brand": "Madify", "version": own },
+                    { "brand": "BW-A", "version": own },
                     { "brand": "Not_A Brand", "version": other },
                 ])
             };
@@ -690,7 +690,7 @@ impl View {
             let fix = BRANDS_JS.replace("$FULL", me).replace("$MAJOR", me.split('.').next().unwrap_or("1"));
             let done = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(())));
             self.web.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(fix), &done)?;
-            // Chrome Web Store: remove the "switch to Chrome" pitches so that Madify's own flow is what shows.
+            // Chrome Web Store: remove the "switch to Chrome" pitches so that BW-A's own flow is what shows.
             let d3 = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(|_, _| Ok(())));
             self.web.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(STOREFIX), &d3)?;
             // Console messages are kept per page, so that the Console Log tool can show them.
@@ -726,7 +726,7 @@ impl View {
         let _ = unsafe { self.web.ExecuteScript(&HSTRING::from(js), &done) };
     }
 
-    /// Sites that support dark mode follow Madify's theme.
+    /// Sites that support dark mode follow BW-A's theme.
     pub fn post_msg(&self, json: &str) {
         let _ = unsafe { self.web.PostWebMessageAsJson(&HSTRING::from(json)) };
     }
@@ -1214,17 +1214,17 @@ const g=Object.getOwnPropertyDescriptor(P,'brands'),h=P.getHighEntropyValues,j=P
 cv=l=>{const c=l.find(b=>/Chromium/.test(b.brand));return c?c.version:'$MAJOR'},
 f=(l,v)=>{let o=l.filter(b=>!/Edge/.test(b.brand));
 if(!o.some(b=>/Google Chrome/.test(b.brand)))o=o.concat({brand:'Google Chrome',version:cv(l)});
-if(!o.some(b=>/Madify/.test(b.brand)))o=o.concat({brand:'Madify',version:v});return o},
+if(!o.some(b=>/BW-A/.test(b.brand)))o=o.concat({brand:'BW-A',version:v});return o},
 w=o=>{if(o.brands)o.brands=f(o.brands,'$MAJOR');if(o.fullVersionList)o.fullVersionList=f(o.fullVersionList,'$FULL');return o};
 Object.defineProperty(P,'brands',{...g,get(){return f(g.get.call(this),'$MAJOR')}});
 P.getHighEntropyValues=function(x){return h.call(this,x).then(w)};P.toJSON=function(){return w(j.call(this))}})()"#;
 
 /// On the Chrome Web Store, Google shows a "Switch to Chrome" banner, promo popups, and an "Add to Chrome" button
-/// to non-Chrome browsers. Madify has its own "Install in Madify" button in the address box, so all of those are
-/// hidden to keep the store page clean and the identity Madify's.
+/// to non-Chrome browsers. BW-A has its own "Install in BW-A" button in the address box, so all of those are
+/// hidden to keep the store page clean and the identity BW-A's.
 const STOREFIX: &str = r#"(()=>{try{
 if(!/(^|\.)chromewebstore\.google\.com$/.test(location.hostname))return;
-// The "Add to Chrome" button, in any language, opens Madify's installation. Without this the web engine
+// The "Add to Chrome" button, in any language, opens BW-A's installation. Without this the web engine
 // shows its own dialog, which says Microsoft Edge.
 addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button,[role=button]');
@@ -1371,7 +1371,7 @@ fn private_bytes(pid: u32) -> Option<u64> {
 
 /// Process names and their private memory (the same number as the Memory column in Task Manager).
 pub fn memory_report(env: Option<&Env>) -> Vec<(String, u64)> {
-    let mut out = vec![("Aplikasi Madify (Rust)".to_string(), private_bytes(std::process::id()).unwrap_or(0))];
+    let mut out = vec![("Aplikasi BW-A (Rust)".to_string(), private_bytes(std::process::id()).unwrap_or(0))];
     let Some(list) = env
         .and_then(|e| e.cast::<ICoreWebView2Environment8>().ok())
         .and_then(|e| unsafe { e.GetProcessInfos().ok() })

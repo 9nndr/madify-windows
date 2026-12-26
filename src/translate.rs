@@ -1,4 +1,4 @@
-//! Translator for pages and selected text, using Google Translate. Written by PhamTriHien (Madify-Source PR #2).
+//! Translator for pages and selected text, using Google Translate. Written by PhamTriHien (BW-A-Source PR #2).
 //! Text is only sent to Google when the user asks for a translation, and the script is only added to a page at that
 //! moment, unless quick translation is turned on.
 use crate::google::http;
@@ -42,7 +42,7 @@ fn find(want: &str) -> Option<&'static str> {
     TARGETS.iter().find(|(c, _)| c.eq_ignore_ascii_case(want)).map(|(c, _)| *c)
 }
 
-/// Target language. Empty or unknown: same as Madify's interface.
+/// Target language. Empty or unknown: same as BW-A's interface.
 pub fn valid_target(want: &str) -> &'static str {
     find(want).or_else(|| find(code())).or_else(|| find(code().split('-').next()?)).unwrap_or("en")
 }

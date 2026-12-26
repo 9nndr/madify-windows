@@ -203,7 +203,7 @@ pub enum Ev {
     DlNew(u64, ICoreWebView2DownloadOperation),
     /// A download that waits for the user to choose where to save it.
     DlAsk(engine::DlAsk),
-    /// The zoom of a page changed without Madify's buttons.
+    /// The zoom of a page changed without BW-A's buttons.
     Zoomed(u64),
     DlTick,
     /// The side tab bar should widen or shrink.
@@ -622,14 +622,14 @@ pub struct App {
     next_id: u64,
     closed: Vec<(String, String)>,
     icons: HashMap<String, Rc<Image>>,
-    /// Hosts whose logo has been requested since Madify was opened.
+    /// Hosts whose logo has been requested since BW-A was opened.
     icons_asked: std::collections::HashSet<String>,
     /// Latest favicon PNG bytes per host, saved when the site is bookmarked.
     fav_bytes: HashMap<String, Vec<u8>>,
     /// List of tab groups (index = group id - 1).
     groups: Vec<store::Group>,
     modals: Vec<Modal>,
-    /// The screen's DPI with the chosen interface size applied; everything Madify draws uses this one.
+    /// The screen's DPI with the chosen interface size applied; everything BW-A draws uses this one.
     dpi: i32,
     screen_dpi: i32,
     fonts: Fonts,
@@ -668,7 +668,7 @@ pub struct App {
     side_hot: bool,
     side_open: bool,
     side_scroll: i32,
-    /// Width of the "Install in Madify" button in the address box.
+    /// Width of the "Install in BW-A" button in the address box.
     offer_w: i32,
     /// The tab last made sure to be visible in the side bar.
     side_seen: u64,
@@ -1368,7 +1368,7 @@ impl App {
         if let Err(e) = self.start_env() {
             self.env_failed(&e);
         } else if !self.private && (self.grab != self.want_grab() || self.engine_differs()) {
-            self.modals.push(Modal::Msg(tr("Setelan mesin web belum berlaku karena jendela privat masih terbuka. Tutup jendela privat, lalu buka ulang Madify.").into()));
+            self.modals.push(Modal::Msg(tr("Setelan mesin web belum berlaku karena jendela privat masih terbuka. Tutup jendela privat, lalu buka ulang BW-A.").into()));
         }
     }
 
@@ -1435,7 +1435,7 @@ impl App {
             return;
         }
         self.fetching = true;
-        let dir = std::env::temp_dir().join("Madify-Update");
+        let dir = std::env::temp_dir().join("BW-A-Update");
         self.update_job(move || {
             Some(match update::fetch(&n, &dir) {
                 Ok(f) => update::Msg::Ready(f),
@@ -1457,7 +1457,7 @@ impl App {
                 }
             }
             update::Msg::Ready(setup) => {
-                // The installer waits for Madify to close, replaces this exe, then opens it again.
+                // The installer waits for BW-A to close, replaces this exe, then opens it again.
                 self.fetching = false;
                 let r = std::env::current_exe().and_then(|e| std::process::Command::new(setup).arg("--update").arg(e).spawn());
                 match r {
@@ -1856,7 +1856,7 @@ impl App {
         let ok = store::save(dir, name, v);
         if !ok && !*warned {
             *warned = true;
-            modals.push(Modal::Msg(tr("Data Madify gagal disimpan. Periksa ruang kosong di disk.").into()));
+            modals.push(Modal::Msg(tr("Data BW-A gagal disimpan. Periksa ruang kosong di disk.").into()));
         }
         ok
     }
@@ -2171,7 +2171,7 @@ impl App {
                             self.icons.insert(host.clone(), m.clone());
                         }
                     }
-                    // Save the site's logo so that bookmarks keep it after Madify is reopened.
+                    // Save the site's logo so that bookmarks keep it after BW-A is reopened.
                     if !self.private && !bytes.is_empty() {
                         if marked && !sharper {
                             let _ = std::fs::write(store::icon_file(&self.dir, &host), &bytes);
@@ -2418,7 +2418,7 @@ impl App {
                 self.cur().seen = Instant::now();
                 self.hide_suggest();
                 // The window was minimized: nothing is visible, so put the tabs to sleep at once and release their
-                // memory, which keeps Madify light while working in other applications. sync() first so that the
+                // memory, which keeps BW-A light while working in other applications. sync() first so that the
                 // view is hidden (required by TrySuspend), only then suspend.
                 if min {
                     self.sync();
@@ -3086,7 +3086,7 @@ impl App {
                 match &t.view {
                     Some(_) if t.media_wait > 0 => {}
                     Some(_) if t.page == Page::Web && crate::media::refused(&t.url) => {
-                        self.modals.push(Modal::Msg(tr("YouTube tidak mengizinkan unduhan, jadi Madify tidak menyediakannya di sini.").into()));
+                        self.modals.push(Modal::Msg(tr("YouTube tidak mengizinkan unduhan, jadi BW-A tidak menyediakannya di sini.").into()));
                     }
                     Some(v) if t.page == Page::Web && t.url.starts_with("http") => {
                         t.media_wait = 1;
@@ -3444,7 +3444,7 @@ impl App {
             self.set_edit(&now.1);
             self.shown_url = now;
         }
-        let title = format!("{} - Madify{}", self.tabs[active].label(), if self.private { " (Privat)" } else { "" });
+        let title = format!("{} - BW-A{}", self.tabs[active].label(), if self.private { " (Privat)" } else { "" });
         unsafe {
             let mut buf = [0u16; 512];
             let n = GetWindowTextW(self.hwnd, &mut buf) as usize;
@@ -3955,7 +3955,7 @@ fn run_modal(m: Modal) {
             }
         }
         Modal::Msg(t) => unsafe {
-            MessageBoxW(Some(MAIN.get()), &HSTRING::from(t), w!("Madify"), MB_OK | MB_ICONINFORMATION);
+            MessageBoxW(Some(MAIN.get()), &HSTRING::from(t), w!("BW-A"), MB_OK | MB_ICONINFORMATION);
         },
         Modal::Private => {
             let r = std::env::current_exe().and_then(|e| {

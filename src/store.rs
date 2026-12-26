@@ -82,11 +82,11 @@ pub struct Settings {
     pub ask_dl: bool,
     /// The web engine draws without the graphics card.
     pub no_gpu: bool,
-    /// Sites without a dark mode are darkened while Madify itself is dark.
+    /// Sites without a dark mode are darkened while BW-A itself is dark.
     pub web_dark: bool,
     /// Menu icons use the theme color instead of one color each.
     pub plain_icons: bool,
-    /// Size of Madify's own interface in percent; web pages have their own zoom.
+    /// Size of BW-A's own interface in percent; web pages have their own zoom.
     pub scale: u32,
 }
 
@@ -192,7 +192,7 @@ pub struct Session {
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Place(pub i32, pub i32, pub i32, pub i32, pub bool);
 
-/// Package family name when Madify was installed from the Microsoft Store (MSIX), otherwise None.
+/// Package family name when BW-A was installed from the Microsoft Store (MSIX), otherwise None.
 pub fn package() -> Option<String> {
     let (mut b, mut n) = ([0u16; 128], 128u32);
     let r = unsafe {
@@ -207,7 +207,7 @@ fn base_dir() -> PathBuf {
         return d.into();
     }
     let local = PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap_or_else(|| ".".into()));
-    // Store package: Windows does not redirect LocalState, so Madify and WebView2 see the same files.
+    // Store package: Windows does not redirect LocalState, so BW-A and WebView2 see the same files.
     if let Some(p) = package() {
         return local.join("Packages").join(p).join("LocalState");
     }
@@ -217,7 +217,7 @@ fn base_dir() -> PathBuf {
             return d;
         }
     }
-    local.join("Madify")
+    local.join("BW-A")
 }
 
 /// Strip unsafe characters from a profile name (prevents leaving the folder, limits the length).
@@ -631,7 +631,7 @@ mod tests {
         assert_eq!(resolve("192.168.1.1", 0), "http://192.168.1.1");
         assert_eq!(resolve("tokopedia.com/cari?q=a", 0), "https://tokopedia.com/cari?q=a");
         assert_eq!(resolve("C:\\a b\\x.html", 0), "file:///C:/a%20b/x.html");
-        assert_eq!(dotcom(" Madify ").as_deref(), Some("https://www.madify.com"));
+        assert_eq!(dotcom(" BW-A ").as_deref(), Some("https://www.madify.com"));
         assert!(dotcom("dua kata").is_none() && dotcom("situs.id").is_none() && dotcom("").is_none());
         assert_eq!(search("situs.com & b", 0), "https://www.google.com/search?q=situs.com+%26+b");
         assert_eq!(resolve("harga beras", 0), "https://www.google.com/search?q=harga+beras");

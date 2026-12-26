@@ -1,4 +1,4 @@
-# Builds Madify.exe, Madify-Setup.exe, and Madify-Portable.zip into dist\.  Usage: .\build.ps1 [-Test]
+# Builds BW-A.exe, BW-A-Setup.exe, and BW-A-Portable.zip into dist\.  Usage: .\build.ps1 [-Test]
 param([switch]$Test)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -12,15 +12,15 @@ $env:RUSTFLAGS = "-C target-feature=+crt-static -C link-arg=/NODEFAULTLIB:libucr
 New-Item -ItemType Directory -Force dist | Out-Null
 if ($Test) { Invoke-Cargo test -p madify }
 Invoke-Cargo build --release -p madify
-Copy-Item "$target\release\madify.exe" dist\Madify.exe -Force
-# The installer embeds dist\Madify.exe, so it is built second.
+Copy-Item "$target\release\madify.exe" dist\BW-A.exe -Force
+# The installer embeds dist\BW-A.exe, so it is built second.
 Invoke-Cargo build --release -p madify-setup
-Copy-Item "$target\release\madify-setup.exe" dist\Madify-Setup.exe -Force
-# Portable: Madify keeps everything in a "data" folder when one sits next to Madify.exe.
-$portable = "$target\portable\Madify"
+Copy-Item "$target\release\madify-setup.exe" dist\BW-A-Setup.exe -Force
+# Portable: BW-A keeps everything in a "data" folder when one sits next to BW-A.exe.
+$portable = "$target\portable\BW-A"
 if (Test-Path "$target\portable") { Remove-Item "$target\portable" -Recurse -Force }
 New-Item -ItemType Directory -Force "$portable\data" | Out-Null
-Copy-Item dist\Madify.exe $portable
+Copy-Item dist\BW-A.exe $portable
 Copy-Item assets\portable.txt "$portable\data\README.txt"
 Copy-Item LICENSE "$portable\LICENSE.txt"
 # The source code goes along: only files that Git tracks, so nothing private such as google.json can slip in.
@@ -30,12 +30,12 @@ if (Test-Path .git) {
     if ($LASTEXITCODE) { throw 'git ls-files failed' }
 } else {
     $files = Get-ChildItem -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($PSScriptRoot.Length + 1).Replace('\', '/') } |
-        Where-Object { $_ -notmatch '^(target|dist|data)/|^(Madify\.exe|Madify-lama\.exe|google\.json)$' }
+        Where-Object { $_ -notmatch '^(target|dist|data)/|^(BW-A\.exe|BW-A-lama\.exe|google\.json)$' }
 }
 foreach ($f in $files | Where-Object { $_ -notmatch '^(screenshot|store/screenshots)/' }) {
     $to = "$portable\source\$f"
     New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
     Copy-Item -LiteralPath $f $to
 }
-Compress-Archive -Path $portable -DestinationPath dist\Madify-Portable.zip -Force
+Compress-Archive -Path $portable -DestinationPath dist\BW-A-Portable.zip -Force
 Get-ChildItem dist\*.exe, dist\*.zip | ForEach-Object { '{0,-20} {1,8:N0} KB  {2}' -f $_.Name, ($_.Length / 1KB), (Get-FileHash $_ -Algorithm SHA256).Hash }

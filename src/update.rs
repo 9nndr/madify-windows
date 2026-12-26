@@ -17,7 +17,7 @@ pub enum Msg {
     Failed(String),
 }
 
-const SETUP: &str = "Madify-Setup.exe";
+const SETUP: &str = "BW-A-Setup.exe";
 
 /// Written by the build on every release. raw.githubusercontent.com has no per-address quota, so this answers even
 /// on a shared address, where the API can refuse.

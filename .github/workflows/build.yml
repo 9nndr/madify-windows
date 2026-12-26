@@ -55,8 +55,8 @@ jobs:
         shell: pwsh
         run: |
           Get-ChildItem dist | ForEach-Object { "{0}  {1} bytes" -f $_.Name, $_.Length }
-          (Get-FileHash dist\Madify.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "Madify.exe sha256 $_" }
-          (Get-FileHash dist\Madify-Setup.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "Madify-Setup.exe sha256 $_" }
+          (Get-FileHash dist\BW-A.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "BW-A.exe sha256 $_" }
+          (Get-FileHash dist\BW-A-Setup.exe -Algorithm SHA256).Hash.ToLower() | ForEach-Object { "BW-A-Setup.exe sha256 $_" }
 
       - name: Start it and capture the screen
         continue-on-error: true
@@ -65,12 +65,12 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
           New-Item -ItemType Directory -Force shots | Out-Null
-          $p = Start-Process -FilePath (Resolve-Path dist\Madify.exe) -PassThru
+          $p = Start-Process -FilePath (Resolve-Path dist\BW-A.exe) -PassThru
           Start-Sleep -Seconds 15
           if ($p.HasExited) {
-            "SMOKE: Madify.exe exited early, exit code $($p.ExitCode)"
+            "SMOKE: BW-A.exe exited early, exit code $($p.ExitCode)"
           } else {
-            "SMOKE: Madify.exe still running after 15s (pid $($p.Id))"
+            "SMOKE: BW-A.exe still running after 15s (pid $($p.Id))"
             $p.Refresh()
             "SMOKE: window title '$($p.MainWindowTitle)' handle $($p.MainWindowHandle)"
             try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null; "SMOKE: window activated" } catch { "SMOKE: activate failed: $($_.Exception.Message)" }
@@ -94,10 +94,10 @@ jobs:
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
           New-Item -ItemType Directory -Force shots | Out-Null
-          $data = Join-Path $env:LOCALAPPDATA 'Madify'
+          $data = Join-Path $env:LOCALAPPDATA 'BW-A'
           New-Item -ItemType Directory -Force $data | Out-Null
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
-          $p = Start-Process -FilePath (Resolve-Path dist\Madify.exe) -ArgumentList 'madify://settings' -PassThru
+          $p = Start-Process -FilePath (Resolve-Path dist\BW-A.exe) -ArgumentList 'madify://settings' -PassThru
           Start-Sleep -Seconds 12
           $p.Refresh()
           "ABOUT: window title '$($p.MainWindowTitle)'"
@@ -132,17 +132,17 @@ jobs:
         run: |
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
-          $setup = (Resolve-Path dist\Madify-Setup.exe).Path
+          $setup = (Resolve-Path dist\BW-A-Setup.exe).Path
           $p = Start-Process -FilePath $setup -ArgumentList '--silent' -PassThru -Wait
           "INSTALL: installer exit code $($p.ExitCode)"
-          $dir = Join-Path $env:LOCALAPPDATA 'Programs\Madify'
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\BW-A'
           if (-not (Test-Path $dir)) { "INSTALL: nothing at $dir"; exit 0 }
           Get-ChildItem $dir | ForEach-Object { "INSTALL: file $($_.Name) $($_.Length) bytes" }
           $bytes = (Get-ChildItem $dir -Recurse -File | Measure-Object Length -Sum).Sum
           "INSTALL: size on disk $bytes bytes ($([math]::Round($bytes / 1MB, 2)) MB)"
-          $un = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify' -ErrorAction SilentlyContinue
+          $un = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A' -ErrorAction SilentlyContinue
           "INSTALL: uninstall entry DisplayName=$($un.DisplayName) DisplayVersion=$($un.DisplayVersion) Publisher=$($un.Publisher)"
-          $app = Join-Path $dir 'Madify.exe'
+          $app = Join-Path $dir 'BW-A.exe'
           if (Test-Path $app) {
             $q = Start-Process -FilePath $app -PassThru
             Start-Sleep -Seconds 12
@@ -162,7 +162,7 @@ jobs:
               } catch { "INSTALL: capture failed: $($_.Exception.Message)" }
               Stop-Process -Id $q.Id -Force
             }
-          } else { "INSTALL: Madify.exe is missing after install" }
+          } else { "INSTALL: BW-A.exe is missing after install" }
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -181,31 +181,35 @@ jobs:
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           $tag = "v$v"
-          $setup = Get-Item dist\Madify-Setup.exe
-          $zip = Get-Item dist\Madify-Portable.zip
+          $setup = Get-Item dist\BW-A-Setup.exe
+          $zip = Get-Item dist\BW-A-Portable.zip
           $sha = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
           $lines = @(
-            'Madify for Windows, private build.',
+            'BW-A for Windows, private build.',
             '',
-            "Madify-Setup.exe  $($setup.Length) bytes  sha256 $sha",
-            "Madify-Portable.zip  $($zip.Length) bytes",
+            "BW-A-Setup.exe  $($setup.Length) bytes  sha256 $sha",
+            "BW-A-Portable.zip  $($zip.Length) bytes",
             '',
             'Windows 10 or 11, 64-bit, with the Microsoft Edge WebView2 Runtime.',
             'Arabic is the default language on a fresh install.'
           )
           $lines | Set-Content -Encoding utf8 notes.md
+          # A copy under the old file name stays beside the new one, so a version installed before the rename can
+          # still find its installer through the releases API. Same bytes, no separate build.
+          Copy-Item $setup.FullName (Join-Path $setup.DirectoryName 'Madify-Setup.exe') -Force
+          $legacy = Get-Item (Join-Path $setup.DirectoryName 'Madify-Setup.exe')
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $setup.FullName $zip.FullName --clobber
+            gh release upload $tag $setup.FullName $zip.FullName $legacy.FullName --clobber
           } else {
-            gh release create $tag $setup.FullName $zip.FullName --title "Madify $v for Windows" --notes-file notes.md --latest
+            gh release create $tag $setup.FullName $zip.FullName $legacy.FullName --title "BW-A $v for Windows" --notes-file notes.md --latest
           }
           gh release view $tag --json tagName,assets | Tee-Object -FilePath release.json
           # The app reads this file over raw.githubusercontent.com, which has no per-address quota.
-          $news = @{ version = $v; setup = "https://github.com/9nndr/madify-windows/releases/download/$tag/Madify-Setup.exe"; sha256 = $sha }
+          $news = @{ version = $v; setup = "https://github.com/9nndr/madify-windows/releases/download/$tag/BW-A-Setup.exe"; sha256 = $sha }
           $news | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
           Get-Content version.json
-          git config user.name "Madify build"
+          git config user.name "BW-A build"
           git config user.email "actions@users.noreply.github.com"
           git add version.json
           git commit -m "version.json for $tag [skip ci]"
@@ -232,13 +236,13 @@ jobs:
             $M::SetCursorPos($x, $y); Start-Sleep -Milliseconds 400
             $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero); $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
           }
-          $data = Join-Path $env:LOCALAPPDATA 'Madify'
+          $data = Join-Path $env:LOCALAPPDATA 'BW-A'
           New-Item -ItemType Directory -Force $data | Out-Null
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
           # Two pages, so that split screen has something to put beside the first one.
           $sesi = '{"tabs":[{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D8%A9","title":"x"},{"url":"https://ar.wikipedia.org/wiki/%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D8%A9","title":"y"}],"active":0,"groups":[]}'
           Set-Content -Path (Join-Path $data 'sesi.json') -Value $sesi -Encoding utf8
-          $app = (Resolve-Path dist\Madify.exe).Path
+          $app = (Resolve-Path dist\BW-A.exe).Path
           # The tools menu, opened from the address bar so the picture is of the menu and nothing else.
           $p = Start-Process -FilePath $app -ArgumentList 'madify://tools' -PassThru
           Start-Sleep -Seconds 16
@@ -293,22 +297,24 @@ jobs:
           $prev = (gh release list --limit 10 --json tagName --jq '.[].tagName') | Where-Object { $_ -ne $cur } | Select-Object -First 1
           "PROOF: building $cur, installing $prev"
           # The installer refuses to put an older version over a newer one, so the newer one goes first.
-          $un = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Uninstall.exe'
+          $un = Join-Path $env:LOCALAPPDATA 'Programs\BW-A\Uninstall.exe'
           if (Test-Path $un) {
             Start-Process -FilePath $un -ArgumentList '--uninstall','--silent' -Wait
             Start-Sleep -Seconds 5
-            "PROOF: removed the newer install, registry now $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify' -ErrorAction SilentlyContinue).DisplayVersion)"
+            "PROOF: removed the newer install, registry now $((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A' -ErrorAction SilentlyContinue).DisplayVersion)"
           }
           $old = "$env:TEMP\madify-old-setup.exe"
-          Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/Madify-Setup.exe" -OutFile $old
+          # Releases before 1.4.1 carry the old file name; either one may be there.
+          try { Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/BW-A-Setup.exe" -OutFile $old }
+          catch { Invoke-WebRequest "https://github.com/9nndr/madify-windows/releases/download/$prev/Madify-Setup.exe" -OutFile $old }
           Start-Process -FilePath $old -ArgumentList '--silent' -Wait
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Madify'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\BW-A'
           "PROOF: installed before = $((Get-ItemProperty $key).DisplayVersion)"
-          $data = Join-Path $env:LOCALAPPDATA 'Madify'
+          $data = Join-Path $env:LOCALAPPDATA 'BW-A'
           New-Item -ItemType Directory -Force $data | Out-Null
           Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
           $before = (Get-ItemProperty $key).DisplayVersion
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\Madify\Madify.exe'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\BW-A\BW-A.exe'
           $p = Start-Process -FilePath $app -ArgumentList 'madify://settings' -PassThru
           Start-Sleep -Seconds 14
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
@@ -343,7 +349,7 @@ jobs:
           "PROOF: installed after = $after"
           $up = $null
           for ($i = 0; $i -lt 24; $i++) {
-            $up = Get-Process Madify -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
+            $up = Get-Process BW-A -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle } | Select-Object -First 1
             if ($up) { break }
             Start-Sleep -Seconds 5
           }

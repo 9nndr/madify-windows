@@ -8,9 +8,9 @@ use windows::Win32::System::LibraryLoader::{FindResourceW, LoadResource, LockRes
 use windows::Win32::System::Registry::*;
 use windows::Win32::UI::Shell::*;
 
-const KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Madify");
+const KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\BW-A");
 
-/// Madify.exe, stored as an ordinary resource (see build.rs) so that antivirus programs and curious users can
+/// BW-A.exe, stored as an ordinary resource (see build.rs) so that antivirus programs and curious users can
 /// find and inspect it.
 fn app() -> &'static [u8] {
     unsafe {
@@ -24,17 +24,26 @@ fn app() -> &'static [u8] {
 }
 
 /// The application is open, so its files cannot be replaced.
-pub const BUSY: &str = "Tutup Madify dulu, lalu coba lagi";
+pub const BUSY: &str = "Tutup BW-A dulu, lalu coba lagi";
 
 fn env(name: &str) -> PathBuf {
     std::env::var_os(name).unwrap_or_default().into()
 }
 pub fn home() -> PathBuf {
-    env("LOCALAPPDATA").join("Programs").join("Madify")
+    env("LOCALAPPDATA").join("Programs").join("BW-A")
 }
 pub fn data() -> PathBuf {
+    env("LOCALAPPDATA").join("BW-A")
+}
+/// Where 1.4.0 and earlier lived, and where they kept settings. Nothing here is touched except to clear it away.
+fn old_home() -> PathBuf {
+    env("LOCALAPPDATA").join("Programs").join("Madify")
+}
+fn old_data() -> PathBuf {
     env("LOCALAPPDATA").join("Madify")
 }
+const OLD_KEY: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Madify");
+const OLD_EXE: &str = "Madify.exe";
 fn links() -> [PathBuf; 2] {
     let desk = unsafe { SHGetKnownFolderPath(&FOLDERID_Desktop, KF_FLAG_DEFAULT, None) }
         .ok()
@@ -44,7 +53,43 @@ fn links() -> [PathBuf; 2] {
             PathBuf::from(s)
         })
         .unwrap_or_default();
-    [desk.join("Madify.lnk"), env("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\Madify.lnk")]
+    [desk.join("BW-A.lnk"), env("APPDATA").join("Microsoft\\Windows\\Start Menu\\Programs\\BW-A.lnk")]
+}
+
+/// The shortcuts the old name left behind.
+fn old_links() -> [PathBuf; 2] {
+    let d = links()[0].parent().map(Path::to_path_buf).unwrap_or_default();
+    let s = links()[1].parent().map(Path::to_path_buf).unwrap_or_default();
+    [d.join("Madify.lnk"), s.join("Madify.lnk")]
+}
+
+/// Bring the settings over from the old folder, then clear the old program files, shortcuts and entry.
+/// Only files this installer wrote are removed; anything else in that folder is left where it is.
+fn migrate() {
+    let (new, old) = (data(), old_data());
+    if new != old && !new.exists() && old.exists() {
+        let _ = std::fs::create_dir_all(&new);
+        if let Ok(rd) = std::fs::read_dir(&old) {
+            for e in rd.flatten() {
+                let to = new.join(e.file_name());
+                if e.path().is_file() && !to.exists() {
+                    let _ = std::fs::copy(e.path(), &to);
+                }
+            }
+        }
+    }
+    let dir = old_home();
+    if dir != home() {
+        let _ = std::fs::remove_file(dir.join(OLD_EXE));
+        let _ = std::fs::remove_file(dir.join("Uninstall.exe"));
+        let _ = std::fs::remove_dir(&dir); // only when nothing else is in it
+    }
+    for at in old_links() {
+        let _ = std::fs::remove_file(at);
+    }
+    unsafe {
+        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, OLD_KEY);
+    }
 }
 
 /// WebView2 Runtime is installed for all users or for this user.
@@ -59,9 +104,9 @@ pub fn has_webview() -> bool {
     })
 }
 
-/// An installed Madify: its exe and version. The exe must really exist, not just its registration.
+/// An installed BW-A: its exe and version. The exe must really exist, not just its registration.
 pub fn installed() -> Option<(PathBuf, String)> {
-    let exe = home().join("Madify.exe");
+    let exe = home().join("BW-A.exe");
     if !exe.exists() {
         return None;
     }
@@ -85,7 +130,7 @@ fn link(at: &Path, exe: &Path) -> Win<()> {
         let l: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
         l.SetPath(&HSTRING::from(exe))?;
         l.SetWorkingDirectory(&HSTRING::from(exe.parent().unwrap_or(exe)))?;
-        l.SetDescription(w!("Madify Browser"))?;
+        l.SetDescription(w!("BW-A Browser"))?;
         // The icon comes from the exe itself, so an update changes it and no separate .ico file is needed.
         l.SetIconLocation(&HSTRING::from(exe), 0)?;
         l.cast::<IPersistFile>()?.Save(&HSTRING::from(at), true)
@@ -129,7 +174,7 @@ fn free(exe: &Path, wait: Duration) -> bool {
 fn put(exe: &Path) -> Result<(), String> {
     let app = app();
     if app.is_empty() {
-        return Err("Madify.exe".into());
+        return Err("BW-A.exe".into());
     }
     let new = exe.with_extension("new");
     let r = std::fs::write(&new, app).and_then(|_| std::fs::rename(&new, exe));
@@ -140,8 +185,10 @@ fn put(exe: &Path) -> Result<(), String> {
 }
 
 pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> Result<PathBuf, String> {
+    // Settings from the old name come over first, so the app opens with his data in place.
+    migrate();
     let dir = home();
-    let exe = dir.join("Madify.exe");
+    let exe = dir.join("BW-A.exe");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     if !free(&exe, Duration::from_millis(1500)) {
         return Err(BUSY.into());
@@ -163,7 +210,7 @@ pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> R
     }
     step(0.9);
     let q = |p: &Path| format!("\"{}\"", p.display());
-    set(w!("DisplayName"), "Madify");
+    set(w!("DisplayName"), "BW-A");
     set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"));
     set(w!("Publisher"), "ANIR");
     set(w!("DisplayIcon"), &q(&exe));
@@ -173,7 +220,7 @@ pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> R
     set_num(w!("NoModify"), 1);
     set_num(w!("NoRepair"), 1);
     set_num(w!("EstimatedSize"), ((app().len() + std::fs::metadata(&un).map_or(0, |m| m.len() as usize)) / 1024) as u32);
-    // The language chosen in the installer is used by Madify when it first opens.
+    // The language chosen in the installer is used by BW-A when it first opens.
     let cfg = data().join("pengaturan.json");
     if !cfg.exists() {
         let _ = std::fs::create_dir_all(data()).and_then(|_| std::fs::write(&cfg, format!("{{\"lang\":{lang}}}")));
@@ -184,31 +231,48 @@ pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> R
     Ok(exe)
 }
 
-/// Replace the exe that called for the update after it has closed. Shortcuts and data are not touched.
-pub fn update(exe: &Path, step: impl Fn(f32)) -> Result<PathBuf, String> {
-    if !exe.file_name().is_some_and(|n| n.eq_ignore_ascii_case("madify.exe")) || !exe.exists() {
-        return Err(exe.display().to_string());
+/// Replace the exe that called for the update after it has closed. The caller may still be the old name; the
+/// new file always lands in BW-A's own folder under BW-A.exe, and the old one is cleared away.
+pub fn update(caller: &Path, step: impl Fn(f32)) -> Result<PathBuf, String> {
+    let ours = caller.file_name().is_some_and(|n| {
+        let n = n.to_string_lossy().to_ascii_lowercase();
+        n == "bw-a.exe" || n == "madify.exe"
+    });
+    if !ours || !caller.exists() {
+        return Err(caller.display().to_string());
     }
-    if !free(exe, Duration::from_secs(20)) {
+    if !free(caller, Duration::from_secs(20)) {
         return Err(BUSY.into());
     }
-    step(0.4);
-    put(exe)?;
+    step(0.3);
+    let dir = home();
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let exe = dir.join("BW-A.exe");
+    put(&exe)?;
+    step(0.6);
+    migrate();
     step(0.8);
-    if exe == home().join("Madify.exe") {
-        let _ = std::env::current_exe().and_then(|me| std::fs::copy(me, home().join("Uninstall.exe")));
-        set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"));
-        // The shortcut keeps pointing at this exe, but its icon is cached: rewrite it and tell the shell.
-        refresh_links(exe);
-    }
+    let un = dir.join("Uninstall.exe");
+    let _ = std::env::current_exe().and_then(|me| std::fs::copy(me, &un));
+    let q = |p: &Path| format!("\"{}\"", p.display());
+    set(w!("DisplayName"), "BW-A");
+    set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"));
+    set(w!("Publisher"), "ANIR");
+    set(w!("DisplayIcon"), &q(&exe));
+    set(w!("InstallLocation"), &dir.display().to_string());
+    set(w!("UninstallString"), &format!("{} --uninstall", q(&un)));
+    set(w!("QuietUninstallString"), &format!("{} --uninstall --silent", q(&un)));
+    // The shortcut keeps pointing at this exe, but its icon is cached: rewrite it and tell the shell.
+    refresh_links(&exe);
     step(1.0);
-    Ok(exe.into())
+    Ok(exe)
 }
 
-/// Only Madify's own files are deleted; the installation folder is removed when it is empty.
+/// Only BW-A's own files are deleted; the installation folder is removed when it is empty.
 pub fn uninstall(with_data: bool, step: impl Fn(f32)) -> Result<PathBuf, String> {
     let dir = home();
-    let exe = dir.join("Madify.exe");
+    let exe = dir.join("BW-A.exe");
+    let _ = std::fs::remove_file(dir.join(OLD_EXE));
     if !free(&exe, Duration::from_millis(1500)) {
         return Err(BUSY.into());
     }
@@ -235,11 +299,11 @@ pub fn uninstall(with_data: bool, step: impl Fn(f32)) -> Result<PathBuf, String>
         gone(&l)?;
     }
     let _ = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, KEY) };
-    // The browser registration Madify creates when the user makes it the default.
+    // The browser registration BW-A creates when the user makes it the default.
     unsafe {
-        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, w!("Software\\Classes\\MadifyHTML"));
-        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, w!("Software\\Clients\\StartMenuInternet\\Madify"));
-        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, w!("Software\\RegisteredApplications"), w!("Madify"));
+        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, w!("Software\\Classes\\BW-AHTML"));
+        let _ = RegDeleteTreeW(HKEY_CURRENT_USER, w!("Software\\Clients\\StartMenuInternet\\BW-A"));
+        let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, w!("Software\\RegisteredApplications"), w!("BW-A"));
     }
     step(0.7);
     if with_data && data().exists() {

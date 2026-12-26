@@ -159,7 +159,7 @@ impl Job {
 /// Downloads whose threads are still working.
 static RUNNING: Mutex<Vec<Arc<Job>>> = Mutex::new(Vec::new());
 
-/// Madify is closing: stop every download and remove the unfinished files.
+/// BW-A is closing: stop every download and remove the unfinished files.
 pub fn abandon_all() {
     let jobs = RUNNING.lock().map(|r| r.clone()).unwrap_or_default();
     jobs.iter().for_each(|j| j.cancel());
@@ -273,7 +273,7 @@ fn extract_host(url: &str) -> String {
     crate::store::host_of(url).to_ascii_lowercase()
 }
 
-/// YouTube's terms of service do not allow downloads, so Madify offers none there, nor for its videos embedded in
+/// YouTube's terms of service do not allow downloads, so BW-A offers none there, nor for its videos embedded in
 /// other sites.
 pub fn refused(url: &str) -> bool {
     let host = extract_host(url);

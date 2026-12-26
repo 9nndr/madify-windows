@@ -230,7 +230,7 @@ pub fn starts_right(s: &str) -> bool {
 }
 
 /// Reading order of a text: Arabic and Hebrew run from right to left, including their digits and punctuation. Page
-/// titles and bookmarks can be Arabic even when Madify uses another language.
+/// titles and bookmarks can be Arabic even when BW-A uses another language.
 fn reading(s: &str) -> DRAW_TEXT_FORMAT {
     if starts_right(s) || rtl() && s.chars().any(right_letter) { DT_RTLREADING } else { DT_LEFT }
 }
@@ -240,8 +240,8 @@ mod tests {
     #[test]
     fn arah_teks() {
         let f = super::starts_right;
-        assert!(f("مرحبا!") && f("(12) مرحبا Madify") && f("שלום"));
-        assert!(!f("Madify مرحبا") && !f("https://ar.wikipedia.org/wiki/مصر") && !f("123 !") && !f(""));
+        assert!(f("مرحبا!") && f("(12) مرحبا BW-A") && f("שלום"));
+        assert!(!f("BW-A مرحبا") && !f("https://ar.wikipedia.org/wiki/مصر") && !f("123 !") && !f(""));
     }
 }
 
@@ -345,7 +345,7 @@ impl Canvas {
         }
     }
 
-    /// The Madify volcano as a silhouette with two streams of lava, `r` = the area it stands in.
+    /// The BW-A volcano as a silhouette with two streams of lava, `r` = the area it stands in.
     pub fn volcano(&self, r: &RECT, argb: u32, lava: u32) {
         // drawn on a grid of 260 x 84
         const HILL: [(f32, f32); 11] = [
