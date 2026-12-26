@@ -81,36 +81,42 @@ jobs:
             Stop-Process -Id $p.Id -Force
           }
 
-      - name: Open the settings page and capture it
+      - name: Open the settings page and capture the About panel
         continue-on-error: true
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
           Add-Type -AssemblyName System.Windows.Forms
           New-Item -ItemType Directory -Force shots | Out-Null
+          $data = Join-Path $env:LOCALAPPDATA 'Madify'
+          New-Item -ItemType Directory -Force $data | Out-Null
+          Set-Content -Path (Join-Path $data 'pengaturan.json') -Value '{"welcomed":true,"lang":4}' -Encoding utf8
           $p = Start-Process -FilePath (Resolve-Path dist\Madify.exe) -ArgumentList 'madify://settings' -PassThru
           Start-Sleep -Seconds 12
           $p.Refresh()
           "ABOUT: window title '$($p.MainWindowTitle)'"
           try { (New-Object -ComObject WScript.Shell).AppActivate($p.Id) | Out-Null } catch {}
           Start-Sleep -Seconds 2
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $bmp.Save("$PWD\shots\settings.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $g.Dispose(); $bmp.Dispose()
-          $src = [System.Drawing.Image]::FromFile("$PWD\shots\settings.png")
-          $gb = New-Object System.Drawing.Bitmap $src.Width, $src.Height
-          $gg = [System.Drawing.Graphics]::FromImage($gb)
-          $gg.DrawImage($src, 0, 0)
-          $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(255,0,255,0)), 1
-          $font = New-Object System.Drawing.Font 'Consolas', 9
-          $brush = [System.Drawing.Brushes]::Yellow
-          for ($x=0; $x -lt $src.Width; $x+=50) { $gg.DrawLine($pen,$x,0,$x,$src.Height); $gg.DrawString("$x", $font, $brush, $x+1, 1) }
-          for ($y=0; $y -lt $src.Height; $y+=50) { $gg.DrawLine($pen,0,$y,$src.Width,$y); $gg.DrawString("$y", $font, $brush, 1, $y+1) }
-          $gb.Save("$PWD\shots\settings-grid.png", [System.Drawing.Imaging.ImageFormat]::Png)
-          $gg.Dispose(); $gb.Dispose(); $src.Dispose()
+          function Shot($name) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("$PWD\shots\$name.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          Shot 'settings'
+          $sig = '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);'
+          $M = Add-Type -MemberDefinition $sig -Name M -Namespace W -PassThru
+          foreach ($y in 500, 530, 560, 590) {
+            $M::SetCursorPos(895, $y)
+            Start-Sleep -Milliseconds 300
+            $M::mouse_event(2, 0, 0, 0, [IntPtr]::Zero)
+            $M::mouse_event(4, 0, 0, 0, [IntPtr]::Zero)
+            Start-Sleep -Seconds 2
+            Shot "about-$y"
+            "ABOUT: clicked 895,$y"
+          }
           Stop-Process -Id $p.Id -Force
           "ABOUT: captured"
 
