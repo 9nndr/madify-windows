@@ -1434,7 +1434,7 @@ impl App {
                     let (title, sub, label, main) = match self.news.as_ref().map(|n| n.version.clone()) {
                         Some(v) => ("Versi baru tersedia", trf("Versi {} siap dipasang", &[&v]), "Perbarui", true),
                         None if self.checked.is_some() => ("Periksa pembaruan", tr("Kamu memakai versi terbaru").into(), "Periksa", false),
-                        None => ("Periksa pembaruan", tr("Madify menanyakan versi terbaru ke GitHub").into(), "Periksa", false),
+                        None => ("Periksa pembaruan", tr("Madify menanyakan rilis terbaru ke GitHub").into(), "Periksa", false),
                     };
                     self.button_row(&c, row(y), title, &sub, label, 21, main);
                     y += rh;
