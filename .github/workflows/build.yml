@@ -1,0 +1,147 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a release with these files"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust toolchain
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustc --version
+
+      - name: WebView2 runtime on this runner
+        shell: pwsh
+        run: |
+          $keys = @(
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}',
+            'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          )
+          $found = $false
+          foreach ($k in $keys) {
+            if (Test-Path $k) { "WebView2 runtime: " + (Get-ItemProperty $k).pv; $found = $true }
+          }
+          if (-not $found) { "WebView2 runtime: not found in the registry" }
+          "OS: " + (Get-CimInstance Win32_OperatingSystem).Caption + " " + (Get-CimInstance Win32_OperatingSystem).Version
+
+      - name: Test and build
+        shell: pwsh
+        run: ./build.ps1 -Test
+
+      - name: Files built
+        shell: pwsh
+        run: |
+          Get-ChildItem dist | ForEach-Object { "{0}  {1} bytes" -f $_.Name, $_.Length }
+          Get-FileHash dist\Madify-Setup.exe -Algorithm SHA256 | ForEach-Object { "setup sha256 " + $_.Hash.ToLower() }
+
+      - name: Start it and look at the window
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -AssemblyName System.Windows.Forms
+          $exe = (Resolve-Path dist\Madify.exe).Path
+          $p = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) {
+            "SMOKE: Madify.exe exited early, exit code $($p.ExitCode)"
+          } else {
+            "SMOKE: Madify.exe still running after 15s (pid $($p.Id))"
+            New-Item -ItemType Directory -Force shots | Out-Null
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              "screen: $($b.Width)x$($b.Height)"
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$PWD\shots\screen.png", [System.Drawing.Imaging.ImageFormat]::Png)
+              "SMOKE: screen capture saved"
+            } catch {
+              "SMOKE: screen capture failed: $($_.Exception.Message)"
+            }
+            try {
+              Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class W {
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+}
+"@
+              $p.Refresh()
+              $h = $p.MainWindowHandle
+              "SMOKE: main window handle $h, title '$($p.MainWindowTitle)'"
+              if ($h -ne [IntPtr]::Zero) {
+                [void][W]::SetForegroundWindow($h)
+                Start-Sleep -Seconds 2
+                $r = New-Object W+RECT
+                [void][W]::GetWindowRect($h, [ref]$r)
+                $w = $r.Right - $r.Left; $ht = $r.Bottom - $r.Top
+                "SMOKE: window size ${w}x${ht}"
+                if ($w -gt 0 -and $ht -gt 0) {
+                  $wb = New-Object System.Drawing.Bitmap $w, $ht
+                  $wg = [System.Drawing.Graphics]::FromImage($wb)
+                  $hdc = $wg.GetHdc()
+                  [void][W]::PrintWindow($h, $hdc, 2)
+                  $wg.ReleaseHdc($hdc)
+                  $wb.Save("$PWD\shots\window.png", [System.Drawing.Imaging.ImageFormat]::Png)
+                  "SMOKE: window capture saved"
+                }
+              }
+            } catch {
+              "SMOKE: window capture failed: $($_.Exception.Message)"
+            }
+            Stop-Process -Id $p.Id -Force
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madify-windows
+          path: |
+            dist/*
+            shots/*
+          if-no-files-found: warn
+
+      - name: Publish release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $tag = "v$v"
+          $sha = (Get-FileHash dist\Madify-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          $notes = @"
+          Madify for Windows, private build.
+
+          Madify-Setup.exe  $((Get-Item dist\Madify-Setup.exe).Length) bytes  sha256 $sha
+          Madify-Portable.zip  $((Get-Item dist\Madify-Portable.zip).Length) bytes
+
+          Windows 10 or 11, 64-bit, with the Microsoft Edge WebView2 Runtime.
+          Arabic is the default language on a fresh install.
+          "@
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist\Madify-Setup.exe dist\Madify-Portable.zip --clobber
+          } else {
+            gh release create $tag dist\Madify-Setup.exe dist\Madify-Portable.zip --title "Madify $v for Windows" --notes $notes --latest
+          }
+          gh release view $tag --json assets,tagName | Out-File -Encoding utf8 release.json
+          Get-Content release.json
