@@ -214,8 +214,8 @@ jobs:
           git add version.json
           git commit -m "version.json for $tag [skip ci]"
           # Another commit may have landed while this run was building; rebase before pushing so the file still goes out.
-          git pull --rebase
-          git push || (git pull --rebase && git push)
+          git pull --rebase --autostash
+          git push || (git pull --rebase --autostash && git push)
 
       - name: Show the new tools
         if: github.event_name == 'workflow_dispatch'
