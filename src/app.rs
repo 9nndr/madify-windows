@@ -2124,6 +2124,19 @@ impl App {
                             Some("split") => self.handle(Ev::Split),
                             _ => {}
                         }
+                        // The media panel fills itself in when the page it is looking at finishes loading, so that
+                        // Scan page is a refresh and not the only way to get anything.
+                        if matches!(self.modals.last(), Some(Modal::MediaMenu(_))) {
+                            if let Some(v) = self.tabs[i].view.as_ref().filter(|_| self.tabs[i].page == Page::Web) {
+                                v.pro(id, PRO_HUB_IMGS, HUB_IMGS);
+                            }
+                            if self.tabs[i].media.is_empty() && self.tabs[i].url.starts_with("http") {
+                                self.tabs[i].media_wait = 1;
+                                if let Some(v) = self.tabs[i].view.as_ref() {
+                                    v.ask_media(id);
+                                }
+                            }
+                        }
                     }
                 }
             }
