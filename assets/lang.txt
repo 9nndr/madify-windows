@@ -495,3 +495,8 @@ Kata sandi belum diimpor karena mesin web masih dipakai. Tutup jendela privat, l
 Hapus berkas CSV itu sekarang, karena siapa pun yang membukanya bisa membaca semua kata sandimu.|Delete that CSV file now, because anyone who opens it can read all your passwords.|Elimina ese archivo CSV ahora, porque cualquiera que lo abra puede leer todas tus contraseñas.|请立即删除该 CSV 文件，因为任何打开它的人都能看到你的所有密码。|احذف ملف CSV الآن، لأن أي شخص يفتحه يمكنه قراءة جميع كلمات مرورك.|Hãy xóa tệp CSV đó ngay, vì bất kỳ ai mở tệp đều đọc được mọi mật khẩu của bạn.
 Kata sandi gagal disimpan. Buka satu situs dulu, lalu coba lagi.|The passwords could not be saved. Open a website first, then try again.|No se pudieron guardar las contraseñas. Abre primero un sitio web e inténtalo de nuevo.|无法保存密码。请先打开一个网站，然后重试。|تعذر حفظ كلمات المرور. افتح موقعًا أولًا ثم حاول مرة أخرى.|Không lưu được mật khẩu. Hãy mở một trang web trước rồi thử lại.
 Unduh WebView2|Download WebView2|Descargar WebView2|下载 WebView2|تنزيل WebView2|Tải WebView2
+Versi baru tersedia|A new version is available|Hay una versión nueva|有新版本可用|إصدار جديد متاح|Có bản mới
+Versi {} siap dipasang|Version {} is ready to install|La versión {} está lista para instalar|版本 {} 可以安装|الإصدار {} جاهز للتثبيت|Bản {} sẵn sàng cài
+Periksa pembaruan|Check for updates|Buscar actualizaciones|检查更新|التحقق من التحديث|Kiểm tra cập nhật
+Kamu memakai versi terbaru|You are on the latest version|Tienes la última versión|你已是最新版本|أنت على آخر إصدار|Bạn đang dùng bản mới nhất
+Periksa|Check|Buscar|检查|تحقق|Kiểm tra

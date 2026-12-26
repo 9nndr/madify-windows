@@ -1430,6 +1430,14 @@ impl App {
                 self.hits.push((t, hit));
                 y = t.bottom + gap;
                 if crate::store::package().is_none() {
+                    // The same shape as the phone: the version, a check, then the answer.
+                    let (title, sub, label, main) = match self.news.as_ref().map(|n| n.version.clone()) {
+                        Some(v) => ("Versi baru tersedia", trf("Versi {} siap dipasang", &[&v]), "Perbarui", true),
+                        None if self.checked.is_some() => ("Periksa pembaruan", tr("Kamu memakai versi terbaru").into(), "Periksa", false),
+                        None => ("Periksa pembaruan", tr("Madify menanyakan versi terbaru ke GitHub").into(), "Periksa", false),
+                    };
+                    self.button_row(&c, row(y), title, &sub, label, 21, main);
+                    y += rh;
                     self.toggle_row(&c, row(y), "Beri tahu versi baru", "Madify menanyakan rilis terbaru ke GitHub", 4);
                     y += rh;
                 }
@@ -1860,6 +1868,7 @@ impl App {
                 14 => self.modals.push(Modal::DownloadDir),
                 10 => self.modals.push(Modal::ExportMarks),
                 20 => crate::shell::open_link("https://t.me/k9_9i"),
+                21 => self.check_now(),
                 _ => self.handle(Ev::Douse),
             },
         }

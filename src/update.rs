@@ -11,12 +11,17 @@ pub struct News {
 }
 
 pub enum Msg {
+    None,
     News(News),
     Ready(PathBuf),
     Failed(String),
 }
 
 const SETUP: &str = "Madify-Setup.exe";
+
+/// Written by the build on every release. raw.githubusercontent.com has no per-address quota, so this answers even
+/// on a shared address, where the API can refuse.
+const NEWS: &str = "https://raw.githubusercontent.com/9nndr/madify-windows/main/version.json";
 
 /// (release API address, trusted prefix of download addresses)
 pub fn source() -> Option<(String, String)> {
@@ -42,8 +47,27 @@ fn newer(new: &str, now: &str) -> bool {
     matches!((numbers(new), numbers(now)), (Some(a), Some(b)) if a > b)
 }
 
-/// The latest release, when it is newer than this version and its installer has a digest.
+/// The release named in the version file, when it is newer than this one.
+fn from_news(raw: &[u8], trusted: &str) -> Option<News> {
+    let v: serde_json::Value = serde_json::from_slice(raw).ok()?;
+    let version = v.get("version")?.as_str()?;
+    if !newer(version, env!("CARGO_PKG_VERSION")) {
+        return None;
+    }
+    let url = v.get("setup")?.as_str()?;
+    let sha = v.get("sha256")?.as_str()?.to_ascii_lowercase();
+    let ok = url.to_ascii_lowercase().starts_with(&trusted.to_ascii_lowercase());
+    ok.then(|| News { version: version.trim_start_matches(['v', 'V']).into(), url: url.into(), sha })
+}
+
+/// The latest release, when it is newer than this version and its installer has a digest. The version file is asked
+/// first; the API is the fallback for when the file is missing or unreadable.
 pub fn check(api: &str, trusted: &str) -> Option<News> {
+    if let Ok(raw) = http("GET", NEWS, "Cache-Control: no-cache", &[]) {
+        if serde_json::from_slice::<serde_json::Value>(&raw).is_ok() {
+            return from_news(&raw, trusted);
+        }
+    }
     let raw = http("GET", api, "Accept: application/vnd.github+json", &[]).ok()?;
     let v: serde_json::Value = serde_json::from_slice(&raw).ok()?;
     let tag = v.get("tag_name")?.as_str()?;

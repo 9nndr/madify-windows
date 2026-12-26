@@ -595,6 +595,8 @@ pub struct App {
     fetching: bool,
     upd: Option<std::sync::mpsc::Receiver<update::Msg>>,
     asked: Option<Instant>,
+    /// When a check last came back, so that About can say the version is the newest one.
+    checked: Option<Instant>,
     /// Passwords waiting for the engine to be off.
     pass_in: Option<Vec<crate::passwords::Login>>,
     /// Zoom chosen for each site; sites at 100% are not listed.
@@ -822,6 +824,7 @@ impl App {
             fetching: false,
             upd: None,
             asked: None,
+            checked: None,
             exts: vec![],
             ext_pop: None, grab: String::new(), lean: false, soft: false,
             ext_busy: None,
@@ -1266,8 +1269,19 @@ impl App {
         }
         self.asked = Some(Instant::now());
         if let Some((api, trusted)) = update::source() {
-            self.update_job(move || update::check(&api, &trusted).map(update::Msg::News));
+            self.update_job(move || Some(update::check(&api, &trusted).map_or(update::Msg::None, update::Msg::News)));
         }
+    }
+
+    /// The check button in About: run the check now, and offer the installer when there is one.
+    fn check_now(&mut self) {
+        if self.news.is_some() {
+            self.upgrade();
+            return;
+        }
+        self.asked = None;
+        self.checked = None;
+        self.ask_update();
     }
 
     fn upgrade(&mut self) {
@@ -1290,7 +1304,11 @@ impl App {
         let Some(m) = self.upd.as_ref().and_then(|r| r.try_recv().ok()) else { return };
         let fail = |e: String| Modal::Msg(format!("{}\n\n{e}", tr("Pembaruan gagal. Coba lagi nanti.")));
         match m {
-            update::Msg::News(n) => self.news = Some(n),
+            update::Msg::None => self.checked = Some(Instant::now()),
+            update::Msg::News(n) => {
+                self.checked = Some(Instant::now());
+                self.news = Some(n);
+            }
             update::Msg::Ready(setup) => {
                 // The installer waits for Madify to close, replaces this exe, then opens it again.
                 self.fetching = false;

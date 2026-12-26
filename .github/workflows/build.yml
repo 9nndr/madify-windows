@@ -3,6 +3,8 @@ name: Build Windows app
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - version.json
   workflow_dispatch:
     inputs:
       publish:
@@ -195,3 +197,12 @@ jobs:
             gh release create $tag $setup.FullName $zip.FullName --title "Madify $v for Windows" --notes-file notes.md --latest
           }
           gh release view $tag --json tagName,assets | Tee-Object -FilePath release.json
+          # The app reads this file over raw.githubusercontent.com, which has no per-address quota.
+          $news = @{ version = $v; setup = "https://github.com/9nndr/madify-windows/releases/download/$tag/Madify-Setup.exe"; sha256 = $sha }
+          $news | ConvertTo-Json -Compress | Set-Content -Path version.json -Encoding utf8
+          Get-Content version.json
+          git config user.name "Madify build"
+          git config user.email "actions@users.noreply.github.com"
+          git add version.json
+          git commit -m "version.json for $tag [skip ci]"
+          git push
