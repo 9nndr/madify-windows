@@ -86,8 +86,21 @@ fn link(at: &Path, exe: &Path) -> Win<()> {
         l.SetPath(&HSTRING::from(exe))?;
         l.SetWorkingDirectory(&HSTRING::from(exe.parent().unwrap_or(exe)))?;
         l.SetDescription(w!("Madify Browser"))?;
+        // The icon comes from the exe itself, so an update changes it and no separate .ico file is needed.
+        l.SetIconLocation(&HSTRING::from(exe), 0)?;
         l.cast::<IPersistFile>()?.Save(&HSTRING::from(at), true)
     }
+}
+
+/// Point every shortcut that already exists at `exe` again, then tell the shell to redraw its icons.
+/// Explorer caches an icon per file, so without this the old artwork can stay on the desktop after an update.
+fn refresh_links(exe: &Path) {
+    for at in links() {
+        if at.exists() {
+            let _ = link(&at, exe);
+        }
+    }
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
 }
 
 fn set(name: PCWSTR, v: &str) {
@@ -165,6 +178,8 @@ pub fn install(desktop: bool, start: bool, lang: usize, step: impl Fn(f32)) -> R
     if !cfg.exists() {
         let _ = std::fs::create_dir_all(data()).and_then(|_| std::fs::write(&cfg, format!("{{\"lang\":{lang}}}")));
     }
+    // An existing install keeps its shortcuts, but they must point at the new exe with the new icon.
+    refresh_links(&exe);
     step(1.0);
     Ok(exe)
 }
@@ -183,6 +198,8 @@ pub fn update(exe: &Path, step: impl Fn(f32)) -> Result<PathBuf, String> {
     if exe == home().join("Madify.exe") {
         let _ = std::env::current_exe().and_then(|me| std::fs::copy(me, home().join("Uninstall.exe")));
         set(w!("DisplayVersion"), env!("CARGO_PKG_VERSION"));
+        // The shortcut keeps pointing at this exe, but its icon is cached: rewrite it and tell the shell.
+        refresh_links(exe);
     }
     step(1.0);
     Ok(exe.into())
