@@ -365,6 +365,18 @@ pub(crate) const PRO_PASS: u8 = 11;
 pub(crate) const PRO_AUTO: u8 = 12;
 pub(crate) const PRO_AUTOSTOP: u8 = 13;
 pub(crate) const PRO_CALC: u8 = 14;
+/// The typeface reading mode draws in: 0 keeps the page's own, 1 serif, 2 sans, 3 large.
+fn read_font(n: u8) -> String {
+    let fam = match n {
+        1 => "Georgia, 'Times New Roman', serif",
+        2 => "'Segoe UI', Arial, sans-serif",
+        3 => "'Segoe UI', Arial, sans-serif",
+        _ => "",
+    };
+    let size = if n == 3 { "font-size:120%;" } else { "" };
+    format!("document.body.style.fontFamily={:?};{}", fam, size)
+}
+
 pub(crate) const PRO_SAVE_READ: u8 = 15;
 pub(crate) const PRO_READS: u8 = 16;
 pub(crate) const PRO_NOTE: u8 = 17;
@@ -1901,16 +1913,22 @@ impl App {
             Ev::Act(t) => self.pro_tool(t),
             Ev::GoUrl(u) => self.open_new(&u),
             Ev::SetFont(n) => {
-                let fam = match n { 1 => "Georgia, 'Times New Roman', serif", 2 => "'Segoe UI', Arial, sans-serif", 3 => "'Segoe UI', Arial, sans-serif", _ => "" };
-                let size = if n == 3 { "font-size:120%;" } else { "" };
-                let js = format!("document.body.style.fontFamily={:?};{}", fam, size);
+                // Reading mode only: the page keeps its own typeface everywhere else, as on the phone.
+                self.set.rfont = n;
+                self.save_settings();
                 let i = self.active;
-                if let Some(t) = self.tabs.get(i) {
-                    if let Some(v) = t.view.as_ref() {
-                        v.pro(t.id, 0, &js);
+                let reading = self.tabs.get(i).is_some_and(|t| t.readable);
+                if reading {
+                    let js = read_font(n);
+                    if let Some(t) = self.tabs.get(i) {
+                        if let Some(v) = t.view.as_ref() {
+                            v.pro(t.id, 0, &js);
+                        }
                     }
+                    self.modals.push(Modal::Msg(tr("Font bacaan diterapkan").into()));
+                } else {
+                    self.modals.push(Modal::Msg(tr("Font bacaan berlaku di mode baca").into()));
                 }
-                self.modals.push(Modal::Msg(tr("Font bacaan diterapkan").into()));
             }
             Ev::Copy(t) => {
                 crate::set_clip(self.hwnd, &t);
@@ -2072,6 +2090,15 @@ impl App {
             Ev::Readable(id, yes) => {
                 if let Some(i) = self.index(id) {
                     self.tabs[i].readable = yes && self.tabs[i].page == Page::Web;
+                }
+                let n = self.set.rfont;
+                if n != 0 {
+                    let js = if yes { read_font(n) } else { "document.body.style.fontFamily='';document.body.style.fontSize='';".to_string() };
+                    if let Some(t) = self.index(id).map(|i| &self.tabs[i]).filter(|t| t.page == Page::Web) {
+                        if let Some(v) = t.view.as_ref() {
+                            v.pro(id, 0, &js);
+                        }
+                    }
                 }
             }
             Ev::UrlCom => match store::dotcom(&self.edit_text()) {

@@ -553,3 +553,4 @@ Jalankan|Run|Ejecutar|运行|تشغيل|Chạy
 خط كبير|Large text|Texto grande|大号文字|خط كبير|Chữ lớn
 Font bacaan diterapkan|Reading font applied|Fuente de lectura aplicada|已应用阅读字体|تم تطبيق خط القراءة|Đã áp dụng phông đọc
 {} gambar|{} images|{} imágenes|{} 张图片|{} صورة|{} ảnh
+Font bacaan berlaku di mode baca|The reading font applies in reading mode|La fuente de lectura se aplica en el modo de lectura|阅读字体仅在阅读模式中生效|خط القراءة يظهر في وضع القراءة فقط|Phông đọc chỉ áp dụng ở chế độ đọc

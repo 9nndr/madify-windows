@@ -44,6 +44,8 @@ pub struct Settings {
     pub dns_own: String,
     /// Ask GitHub whether there is a new version.
     pub updates: bool,
+    /// The font chosen for reading mode: 0 default, 1 serif, 2 sans, 3 large. Only reader mode uses it.
+    pub rfont: u8,
     /// The first-run welcome has been completed.
     pub welcomed: bool,
     /// Tabs line up downwards on the left side.
@@ -115,6 +117,7 @@ impl Default for Settings {
             dns: 0,
             dns_own: String::new(),
             updates: true,
+            rfont: 0,
             welcomed: false,
             side_tabs: false,
             compact: false,
